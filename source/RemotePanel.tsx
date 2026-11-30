@@ -38,7 +38,7 @@ export default function RemotePanel({isRemote,onCommand}:Props){
   <button className={power?'solid':'remote-off'} onClick={()=>{setPower(v=>!v);send({type:'power',value:!power});}}><Power size={20}/>{power?'Lights on':'Lights off'}</button>
   <label className="remote-color"><span><Palette size={18}/> Live color</span><input type="color" value={color} onChange={e=>{setColor(e.target.value);send({type:'color',value:e.target.value});}}/></label>
   <label>Brightness · {brightness}%<input type="range" min="0" max="100" value={brightness} onChange={e=>{const v=+e.target.value;setBrightness(v);send({type:'brightness',value:v});}}/></label>
-  <h3>Color designs</h3><div className="remote-designs">{designPresets.map(d=><button key={d.id} onClick={()=>send({type:'design',value:d.id})}><span>{d.name}</span><i>{d.colors.map(c=><b key={c} style={{background:c}}/>)}</i></button>)}</div>
+  <h3>Design previews</h3><div className="remote-designs">{designPresets.map(d=><button key={d.id} onClick={()=>send({type:'design',value:d.id})}><span>{d.name}</span><i>{d.colors.map(c=><b key={c} style={{background:c}}/>)}</i></button>)}</div>
   <h3>Show controls</h3><div className="remote-actions"><button className="solid" onClick={()=>send({type:'play'})}><Play size={19}/>Play show</button><button onClick={()=>send({type:'pause'})}><Pause size={19}/>Pause</button><button onClick={()=>send({type:'stop'})}><Square size={17}/>Stop</button></div>
  </div></section>;
 }
