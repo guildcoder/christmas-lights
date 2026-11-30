@@ -23,3 +23,21 @@ The root contains the ready-to-serve GitHub Pages build. `source/` contains edit
 To rebuild: `cd source`, `npm install`, `npm run build`; copy `source/dist/` contents into the repository root. Keep relative paths for repository-subpath hosting. Tests use Node 22+ `node --experimental-strip-types phone.test.mjs` (and `device-timers.test.mjs`, `schedule.test.mjs`, `show.test.mjs`, `effects.test.mjs`).
 
 Do not publish raw house photos, addresses, device identifiers or private Bluetooth logs. The shipped house is an illustration. Noindex is a crawler request, not privacy or access control: a public repository and Pages site remain publicly accessible.
+
+
+## Current rebuild branch
+
+Branch: `feature/offline-playlists-designs-dark-mode`
+
+- Added a light/dark appearance toggle. Dark mode dims the house image to a nightfall scene and updates the app chrome.
+- Added a Light Design preset library with repeating red/green/white, peppermint, grouped candy-cane bands, warm/gold, winter blue, scarlet/black, rainbow and evergreen patterns. Group size, offset and direction are adjustable.
+- Added beat-motion preview effects: Beat chase, Beat sweep, Beat strobe, Double flash and Beat bounce.
+- Added an IndexedDB data layer for a multi-show offline library, playlists and schedules.
+- Added a repository show catalog and offline/iPad scheduling design notes.
+
+Important limitations still apply:
+- The current recovered Hello Fairy BLE protocol only exposes whole-strand power and HSV color. Spatial chase effects and per-bulb design presets are presently preview effects, not verified physical bulb commands.
+- The offline library data layer is in place, but the playlist manager UI, GitHub catalog downloader, local preflight checks, and dedicated iPad playback scheduler still need to be connected.
+- The catalog references the existing Christmas Time Is Here MP3, but the MP3 binary is not yet present in the repository. Upload it to `source/shows/audio/` using the exact filename listed in `catalog.json`.
+- iOS Shortcuts cannot be silently installed or have a Time of Day automation created by a website. A user must import/approve a shortcut and create/authorize the personal automation in Apple's Shortcuts app.
+- Reliable unattended operation requires the dedicated iPad player to remain awake and active. The browser cannot guarantee start times after iOS suspends or closes the page.
