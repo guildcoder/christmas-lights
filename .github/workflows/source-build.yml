@@ -2,7 +2,7 @@ name: Cross Lights source build
 on:
   push:
     branches:
-      - feature/offline-playlists-designs-dark-mode
+      - feature/local-wifi-remote-deploy
   pull_request:
     branches:
       - main
