@@ -11,8 +11,8 @@ export const designPresets:LightDesign[]=[
 {id:'rainbow',name:'Rainbow',description:'Full-spectrum repeating colors',colors:['#e53935','#fb8c00','#fdd835','#43a047','#1e88e5','#8e24aa'],groupSize:1,mode:'repeat'},
 {id:'evergreen',name:'Evergreen & candlelight',description:'Fir green and warm white',colors:['#205b3b','#ffe3aa'],groupSize:3,mode:'repeat'}
 ];
-export function designColor(index:number,design:LightDesign,offset=0,reverse=false){
- const i=reverse?Math.max(0,100-1-index):index;
+export function designColor(index:number,design:LightDesign,count=100,offset=0,reverse=false){
+ const i=reverse?Math.max(0,count-1-index):index;
  const group=Math.max(1,design.groupSize||1);
  return design.colors[Math.floor((i+offset)/group)%design.colors.length]||'#ffffff';
 }
