@@ -1,4 +1,4 @@
-const CACHE="cross-lights-8e7161b99ace",FILES=["./assets/index-BxeNuGjK.js","./assets/index-C3oDaMJI.css","./house-wireframe.svg","./icons/icon-180.png","./icons/icon-192.png","./icons/icon-512.png","./index.html","./manifest.webmanifest","./snowy-house.webp"];
+const CACHE="cross-lights-4e1898a4310a",FILES=["./assets/index-Bk6cY-MF.js","./assets/index-DX8VZlz9.css","./house-wireframe.svg","./icons/icon-180.png","./icons/icon-192.png","./icons/icon-512.png","./index.html","./manifest.webmanifest","./snowy-house.webp"];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES))));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('cross-lights-')&&k!==CACHE).map(k=>caches.delete(k))))));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==self.location.origin)return;
