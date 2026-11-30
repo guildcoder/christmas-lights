@@ -3,16 +3,16 @@ import {Wifi,Copy,Link2,Unplug,Power,Play,Pause,Square,Sun,Palette,Music2} from 
 import {designPresets} from './designs';
 
 type Command={type:string;value?:string|number|boolean};
-type Props={isRemote:boolean;onCommand?:(command:Command)=>void};
-export default function RemotePanel({isRemote,onCommand}:Props){
+type Props={isRemote:boolean;onCommand?:(command:Command)=>void;snapshot?:{power:boolean;color:string;brightness:number}};
+export default function RemotePanel({isRemote,onCommand,snapshot}:Props){
  const pc=useRef<RTCPeerConnection|null>(null),channel=useRef<RTCDataChannel|null>(null);
  const [status,setStatus]=useState('Not paired'),[offer,setOffer]=useState(''),[answer,setAnswer]=useState(''),[incoming,setIncoming]=useState(''),[outgoing,setOutgoing]=useState(''),[error,setError]=useState('');
  const [color,setColor]=useState('#c52d35'),[brightness,setBrightness]=useState(72),[power,setPower]=useState(true);
  function close(){channel.current?.close();pc.current?.close();channel.current=null;pc.current=null;setStatus('Not paired');}
  useEffect(()=>()=>close(),[]);
  function attachDataChannel(ch:RTCDataChannel){
-  channel.current=ch;ch.onopen=()=>setStatus('Connected on local Wi-Fi');ch.onclose=()=>setStatus('Disconnected');ch.onerror=()=>setStatus('Connection error');
-  ch.onmessage=e=>{try{const command=JSON.parse(String(e.data)) as Command;onCommand?.(command);}catch{}};
+  channel.current=ch;ch.onopen=()=>{setStatus('Connected on local Wi-Fi');if(!isRemote&&snapshot)ch.send(JSON.stringify({type:'state',value:snapshot}));};ch.onclose=()=>setStatus('Disconnected');ch.onerror=()=>setStatus('Connection error');
+  ch.onmessage=e=>{try{const command=JSON.parse(String(e.data)) as Command;if(command.type==='state'&&command.value&&typeof command.value==='object'){const state=command.value as {power?:boolean;color?:string;brightness?:number};if(typeof state.power==='boolean')setPower(state.power);if(typeof state.color==='string'&&/^#[0-9a-f]{6}$/i.test(state.color))setColor(state.color);if(typeof state.brightness==='number')setBrightness(Math.max(0,Math.min(100,state.brightness)));}else onCommand?.(command);}catch{}};
  }
  function makePeer(master:boolean){
   close();const p=new RTCPeerConnection({iceServers:[]});pc.current=p;
