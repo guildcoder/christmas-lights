@@ -39,6 +39,9 @@ export default function Studio(){
  const [tracks,setTracks]=useState<Track[]>([]);
  const [activeTrack,setActiveTrack]=useState('');
  const [finished,setFinished]=useState(false);
+ const [starting,setStarting]=useState(false);
+ const startPending=useRef(false);
+ const retryTrack=useRef('');
  const [previewTime,setPreviewTime]=useState<number|null>(null);
  const housePreview=useRef<HTMLDivElement>(null);
  const [playlistReady,setPlaylistReady]=useState(false);
@@ -88,9 +91,26 @@ export default function Studio(){
    setActiveTrack(track.id);setTime(0);setSong(track.file.name);setDuration(track.duration);
    setBeats(track.beats);setBpm(track.bpm);setFinished(false);
    setEffect(track.effect);
-   if(!autoplay){setPlaying(false);return;}
-   try{await player.play();setPlaying(true);}
-   catch{setPlaying(false);setToast('Tap Play show to continue with the next song.');}
+   if(!autoplay){retryTrack.current='';setPlaying(false);return;}
+   await startAudio(player,track);
+ }
+ async function startAudio(player:HTMLAudioElement,track:Track){
+   if(startPending.current)return;
+   startPending.current=true;setStarting(true);setToast('');
+   try{
+     await player.play();
+     retryTrack.current='';setPlaying(true);
+   }catch(error){
+     retryTrack.current=track.id;setPlaying(false);
+     const reason=error instanceof Error?error.name:'';
+     if(reason==='NotSupportedError'||player.error?.code===4){
+       setToast('This browser can’t play '+track.file.name+'. Add a fresh copy of the MP3.');
+     }else if(reason==='NotAllowedError'){
+       setToast('The browser blocked audio for '+track.file.name+'. Tap Play again with this page open.');
+     }else{
+       setToast('Couldn’t start '+track.file.name+'. Try adding the MP3 again.');
+     }
+   }finally{startPending.current=false;setStarting(false);}
  }
  useEffect(()=>{
    const player=audio.current;
@@ -153,17 +173,25 @@ export default function Studio(){
  }
 
  async function play(){
+   if(startPending.current)return;
    setPreviewTime(null);
    if(playing){audio.current?.pause();setPlaying(false);return;}
-   if(!tracks.length||!audio.current)return;
+   const player=audio.current;
+   const active=tracks.find(track=>track.id===activeTrack);
+   if(!tracks.length||!player)return;
    setSelected([]);setPower(true);
    if(fairy.verified)setLive(true);
-   if(finished||audio.current.currentTime===0){
-     await activateTrack(tracks[0],true);
+   const first=tracks[0];
+   if(finished){
+     if(active?.id!==first.id){await activateTrack(first,true);return;}
+     player.currentTime=0;
+     setFinished(false);
+     setTime(0);
+   }else if(player.currentTime===0&&active?.id!==first.id&&retryTrack.current!==active?.id){
+     await activateTrack(first,true);
      return;
    }
-   try{await audio.current.play();setPlaying(true);}
-   catch{setToast('Tap Play playlist again to start audio.');}
+   await startAudio(player,active??first);
  }
  function download(value:unknown,name:string){const u=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
  const points=pointsOnPath(nodes,count);
@@ -195,27 +223,27 @@ export default function Studio(){
    <div><h2>Light Show</h2><p className="note">{playing?'Now playing':finished?'Playlist finished':song&&time>0?'Paused':'Ready to play'}{(playing||time>0)&&song?' · '+song.replace(/\.mp3$/i,''):''}</p></div>
    <span>{tracks.length} {tracks.length===1?'song':'songs'} · {minutes(tracks.reduce((total,track)=>total+track.duration,0))}</span>
  </div>
- <button className="solid show-play" disabled={!playlistReady||busy||!tracks.length} onClick={play}>
-   {playing?<Pause size={25}/>:<Play size={25}/>} {playing?'Pause playlist':finished?'Play playlist again':time>0?'Resume playlist':'Play playlist'}
+ <button className="solid show-play" disabled={!playlistReady||busy||starting||!tracks.length} onClick={play}>
+   {playing?<Pause size={25}/>:<Play size={25}/>} {starting?'Starting audio…':playing?'Pause playlist':finished?'Play playlist again':time>0?'Resume playlist':'Play playlist'}
  </button>
  {song&&<div className="show-progress"><progress aria-label="Current song progress" max={duration||1} value={Math.min(time,duration)}/><span>{minutes(time)} / {minutes(duration)}</span></div>}
  <p className="note">Connect the lights in Bluefy, plug the iPad into your FM transmitter, and keep this page open while the playlist runs.</p>
- <div className="toolbar"><h3>Playlist</h3><label className="file-button">{busy?'Reading songs…':'Add MP3 files'}<input type="file" accept=".mp3,audio/mpeg" multiple disabled={busy||playing||!playlistReady} onChange={e=>{void importAudio(Array.from(e.target.files??[]));e.target.value='';}}/></label></div>
+ <div className="toolbar"><h3>Playlist</h3><label className="file-button">{busy?'Reading songs…':'Add MP3 files'}<input type="file" accept=".mp3,audio/mpeg" multiple disabled={busy||starting||playing||!playlistReady} onChange={e=>{void importAudio(Array.from(e.target.files??[]));e.target.value='';}}/></label></div>
  {tracks.length===0&&<p className="note">Add your MP3s, choose a lighting style for each song, then press Play playlist.</p>}
  {tracks.length>0&&<ol className="show-queue" aria-label="Show playlist">{tracks.map((track,index)=>{
    const style=getShowStyle(track.effect);
    return <li key={track.id} className={track.id===activeTrack?'show-track-active':''}>
      <div className="show-track-name"><strong>{index+1}. {track.file.name.replace(/\.mp3$/i,'')}</strong><small>{minutes(track.duration)}{track.id===activeTrack&&playing?' · Playing':''}</small></div>
-     <label>Lighting style<select aria-label={'Lighting style for '+track.file.name} value={style.id} disabled={busy||playing} onChange={e=>{
+     <label>Lighting style<select aria-label={'Lighting style for '+track.file.name} value={style.id} disabled={busy||starting||playing} onChange={e=>{
        const next={...track,effect:e.target.value};
        saveTracks(tracks.map(item=>item.id===track.id?next:item));
        previewTrack(next);
      }}>{showStyles.map(option=><option key={option.id} value={option.id}>{option.name}</option>)}</select></label>
      <div className="show-track-actions">
-       <button disabled={busy||playing} aria-label={'Preview '+style.name+' for '+track.file.name} onClick={()=>previewTrack(track)}>Preview</button>
-       <button disabled={busy||playing||index===0} aria-label={'Move up '+track.file.name} onClick={()=>moveTrack(index,-1)}>↑</button>
-       <button disabled={busy||playing||index===tracks.length-1} aria-label={'Move down '+track.file.name} onClick={()=>moveTrack(index,1)}>↓</button>
-       <button disabled={busy||playing} aria-label={'Remove '+track.file.name} onClick={()=>removeTrack(track)}><Trash2 size={16}/></button>
+       <button disabled={busy||starting||playing} aria-label={'Preview '+style.name+' for '+track.file.name} onClick={()=>previewTrack(track)}>Preview</button>
+       <button disabled={busy||starting||playing||index===0} aria-label={'Move up '+track.file.name} onClick={()=>moveTrack(index,-1)}>↑</button>
+       <button disabled={busy||starting||playing||index===tracks.length-1} aria-label={'Move down '+track.file.name} onClick={()=>moveTrack(index,1)}>↓</button>
+       <button disabled={busy||starting||playing} aria-label={'Remove '+track.file.name} onClick={()=>removeTrack(track)}><Trash2 size={16}/></button>
      </div>
    </li>;
  })}</ol>}
