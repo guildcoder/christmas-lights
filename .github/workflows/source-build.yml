@@ -1,0 +1,33 @@
+name: Cross Lights source build
+on:
+  push:
+    branches:
+      - feature/offline-playlists-designs-dark-mode
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        working-directory: source
+        run: npm install --no-audit --no-fund
+      - name: Build production bundle
+        working-directory: source
+        run: npm run build
+      - name: Run source tests
+        working-directory: source
+        run: |
+          node --experimental-strip-types phone.test.mjs
+          node --experimental-strip-types device-timers.test.mjs
+          node --experimental-strip-types schedule.test.mjs
+          node --experimental-strip-types show.test.mjs
+          node --experimental-strip-types effects.test.mjs
