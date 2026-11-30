@@ -1,6 +1,6 @@
 'use client';
 import React,{useState,useEffect,useRef} from 'react';
-import {Flame,House,Music2,CalendarClock,Settings2,Wifi,Bluetooth,Power,ArrowRight,Play,Pause,Upload,Download,Plus,Trash2,Check,ChevronRight,Sun,Sparkles,RotateCcw,MoveHorizontal,Moon} from 'lucide-react';
+import {Flame,House,Music2,CalendarClock,Settings2,Wifi,Bluetooth,Power,ArrowRight,Play,Pause,Upload,Download,Plus,Trash2,Check,ChevronRight,Sun,Sparkles,RotateCcw,MoveHorizontal} from 'lucide-react';
 import ConnectionPanel from './ConnectionPanel';
 import DeviceTimers from './DeviceTimers';
 import {saveAudio,loadAudio} from './audio-store';
@@ -17,6 +17,7 @@ export default function Studio(){
  const [tab,setTab]=useState(location.hash==='#show'?'Music':location.hash==='#colors'?'Lights':location.hash==='#design'?'Layout':'Home'),[power,setPower]=useState(true),[color,setColor]=useState('#ffd58a'),[brightness,setBrightness]=useState(72),[kelvin,setKelvin]=useState(2400),[count,setCount]=useState(100),[start,setStart]=useState(0),[center,setCenter]=useState(50),[reverse,setReverse]=useState(false),[photo,setPhoto]=useState('front'),[nodes,setNodes]=useState(initialNodes),[editing,setEditing]=useState(false),[selected,setSelected]=useState<number[]>([]),[bulbs,setBulbs]=useState<Record<number,string>>({}),[preset,setPreset]=useState('Christmas past'),[toast,setToast]=useState(''),[ready,setReady]=useState(false);
  const [localPhoto,setLocalPhoto]=useState('');
  const [theme,setTheme]=useState<'light'|'dark'>(()=>(localStorage.getItem('cross-lights-theme') as 'light'|'dark')||'light');
+ useEffect(()=>{const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.setAttribute('content',theme==='dark'?'#111a18':'#f5ecd7');},[theme]);
  const [designId,setDesignId]=useState('classic-trio'),[groupSize,setGroupSize]=useState(1),[designOffset,setDesignOffset]=useState(0),[designReverse,setDesignReverse]=useState(false);
  const wasVerified=useRef(false),demoStart=useRef(0);const [bands,setBands]=useState<number[]>([]);
  const [live,setLive]=useState(false),[linkRevision,setLinkRevision]=useState(0);const desired=useRef<Uint8Array[]>([]),sent=useRef(''),sendPower=useRef<boolean|null>(null);
