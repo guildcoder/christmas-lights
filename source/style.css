@@ -38,3 +38,10 @@ body:has(.theme-dark){background:#0c1210}
  .show-queue li { grid-template-columns: 1fr; }
  .show-player .toolbar { gap: .75rem; flex-wrap: wrap; }
 }
+
+.show-style-picker summary { cursor: pointer; }
+.show-style-picker[open] { grid-column: 1 / -1; }
+.show-style-options { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,12rem),1fr)); gap: .5rem; margin-top: .75rem; max-height: 24rem; overflow: auto; }
+.show-style-options button { display: grid; gap: .35rem; text-align: left; align-content: start; padding: .65rem; }
+.show-style-options button[aria-pressed="true"] { outline: 2px solid currentColor; outline-offset: -2px; }
+.show-style-options small { white-space: normal; }

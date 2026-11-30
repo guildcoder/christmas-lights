@@ -39,6 +39,7 @@ export default function Studio(){
  const [tracks,setTracks]=useState<Track[]>([]);
  const [activeTrack,setActiveTrack]=useState('');
  const [finished,setFinished]=useState(false);
+ const [showBands,setShowBands]=useState<number[]>([]);
  const [starting,setStarting]=useState(false);
  const startPending=useRef(false);
  const retryTrack=useRef('');
@@ -89,7 +90,7 @@ export default function Studio(){
    player.src=objectURL.current;
    audio.current=player;
    setActiveTrack(track.id);setTime(0);setSong(track.file.name);setDuration(track.duration);
-   setBeats(track.beats);setBpm(track.bpm);setFinished(false);
+   setBeats(track.beats);setShowBands(track.bands??[]);setBpm(track.bpm);setFinished(false);
    setEffect(track.effect);
    if(!autoplay){retryTrack.current='';setPlaying(false);return;}
    await startAudio(player,track);
@@ -196,11 +197,11 @@ export default function Studio(){
  function download(value:unknown,name:string){const u=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
  const points=pointsOnPath(nodes,count);
  const showStyle=getShowStyle(effect);
- const frame=playlistCue(showStyle,beats,time,bpm);
+ const frame=playlistCue(showStyle,beats,time,bpm,showBands,duration);
  const showPreview=playing||tab==='Music';
- const previewFrame=previewTime===null?frame:playlistCue(showStyle,beats,previewTime,bpm);
+ const previewFrame=previewTime===null?frame:playlistCue(showStyle,beats,previewTime,bpm,showBands,duration);
  useEffect(()=>{if(!live||!fairy.verified||selected.length){desired.current=[];return;}const level=playing?Math.round(brightness*frame.level):brightness;desired.current=power?[colorPacket(playing?frame.hex:color,level)]:[];},[live,linkRevision,color,brightness,power,playing,frame.hex,frame.level,selected.length]);
- useEffect(()=>{if(!live)return;const tick=setInterval(async()=>{if(fairy.busy||!fairy.verified||selected.length)return;if(sendPower.current!==power){if(await fairy.send(powerPacket(power)))sendPower.current=power;return;}if(!power)return;const packet=desired.current[0];if(!packet)return;const key=Array.from(packet).join(',');if(sent.current!==key&&await fairy.send(packet))sent.current=key;},200);return()=>clearInterval(tick);},[live,power,tab,selected.length]);
+ useEffect(()=>{if(!live)return;const tick=setInterval(async()=>{if(fairy.busy||!fairy.verified||selected.length)return;if(sendPower.current!==power){if(await fairy.send(powerPacket(power)))sendPower.current=power;return;}if(!power)return;const packet=desired.current[0];if(!packet)return;const key=Array.from(packet).join(',');if(sent.current!==key&&await fairy.send(packet))sent.current=key;},playing?65:200);return()=>clearInterval(tick);},[live,power,tab,selected.length,playing]);
  const minutes=(v:number)=>`${Math.floor(v/60)}:${String(Math.floor(v%60)).padStart(2,'0')}`;
  function bulbColor(i:number){if(showPreview)return rooflineColor(showStyle,previewFrame,i,count);if(!power)return '#6b7564';return bulbs[i]||(tab==='Layout'?designColor(i,{...activeDesign,colors:activeColors,groupSize},count,designOffset,designReverse):color);}
  function changeCount(n:number){n=100;setCount(n);setStart(s=>Math.min(s,n-1));setCenter(s=>Math.min(s,n-1));setSelected([]);setBulbs(b=>Object.fromEntries(Object.entries(b).filter(([k])=>+k<n)));}
@@ -234,11 +235,19 @@ export default function Studio(){
    const style=getShowStyle(track.effect);
    return <li key={track.id} className={track.id===activeTrack?'show-track-active':''}>
      <div className="show-track-name"><strong>{index+1}. {track.file.name.replace(/\.mp3$/i,'')}</strong><small>{minutes(track.duration)}{track.id===activeTrack&&playing?' · Playing':''}</small></div>
-     <label>Lighting style<select aria-label={'Lighting style for '+track.file.name} value={style.id} disabled={busy||starting||playing} onChange={e=>{
-       const next={...track,effect:e.target.value};
-       saveTracks(tracks.map(item=>item.id===track.id?next:item));
-       previewTrack(next);
-     }}>{showStyles.map(option=><option key={option.id} value={option.id}>{option.name}</option>)}</select></label>
+     <details className="show-style-picker">
+       <summary>{style.name}</summary>
+       <div className="show-style-options" role="group" aria-label={'Lighting styles for '+track.file.name}>
+       {showStyles.map(option=><button type="button" key={option.id} aria-pressed={style.id===option.id} disabled={busy||starting||playing} onClick={()=>{
+         const next={...track,effect:option.id};
+         saveTracks(tracks.map(item=>item.id===track.id?next:item));
+         previewTrack(next);
+       }}>
+         <span className="design-swatches" aria-hidden="true">{option.colors.map(hex=><i key={hex} style={{background:hex}}/>)}</span>
+         <strong>{option.name}</strong><small>{option.description}</small>
+       </button>)}
+       </div>
+     </details>
      <div className="show-track-actions">
        <button disabled={busy||starting||playing} aria-label={'Preview '+style.name+' for '+track.file.name} onClick={()=>previewTrack(track)}>Preview</button>
        <button disabled={busy||starting||playing||index===0} aria-label={'Move up '+track.file.name} onClick={()=>moveTrack(index,-1)}>↑</button>
