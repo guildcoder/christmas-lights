@@ -10,15 +10,15 @@ For a standalone studio, open the site in Safari → Share → Add to Home Scree
 
 ## Shows
 
-16 whole-strand effects work through the recovered color/brightness protocol. Play starts a built-in rhythm without a song; choose audio to follow analyzed onsets and coarse bass/mid/treble energy. This is not exact musical-note transcription. Audio stays on the device. The file chooser accepts any file, but decoding depends on the browser's codecs; 60 MB / 15 minute limits protect phone memory.
+16 whole-strand effects work through the recovered color/brightness protocol. Play starts a built-in rhythm without a song; add audio files to build a playlist and follow analyzed onsets and coarse bass/mid/treble energy. This is not exact musical-note transcription. Audio stays on the device. The file chooser accepts any file, but decoding depends on the browser's codecs; 60 MB / 15 minute limits protect phone memory.
 
-8 additional spatial previews include Notes apart, Piano keys, Comet trail, Center burst, Split harmony, Ribbon wave, Garland chase and Snow sparkles. **Individual-bulb writes are not implemented**: these use a whole-strand pulse fallback on hardware. The roofline editor and individual bulb colors are previews, not claims of verified per-pixel output.
+Spatial previews include Notes apart, Piano keys, Comet trail, Center burst, Split harmony, Ribbon wave, Garland chase and Snow sparkles. **Individual-bulb writes are not implemented**: these use a whole-strand pulse fallback on hardware. The roofline editor and individual bulb colors are previews, not claims of verified per-pixel output.
 
-Music schedules require Bluefy visible, phone awake, retained audio and schedules enabled. Strand timers use recovered controller on/off records, with readback verification, and are separate from music schedules. Wi-Fi transport, autonomous uploaded shows and Shortcuts are not implemented. The physical color gamut and any dedicated white LEDs depend on the strand; RGB warm-white approximations cannot add hardware channels.
+Start playback manually. Bluefy should stay visible and the device awake for live playback. Light Design lets you customize each preset’s colors, with changes saved in the current browser. The physical color gamut and any dedicated white LEDs depend on the strand.
 
 ## Repository
 
-The root contains the ready-to-serve GitHub Pages build. `source/` contains editable React/TypeScript source. Pages should deploy from main / root. No paid backend or API is used.
+The root contains the ready-to-serve GitHub Pages build. `source/` contains editable React/TypeScript source. The Pages workflow builds from `source/` on `main` when Pages uses GitHub Actions as its publishing source. No paid backend or API is used.
 
 To rebuild: `cd source`, `npm install`, `npm run build`; copy `source/dist/` contents into the repository root. Keep relative paths for repository-subpath hosting. Tests use Node 22+ `node --experimental-strip-types phone.test.mjs` (and `device-timers.test.mjs`, `schedule.test.mjs`, `show.test.mjs`, `effects.test.mjs`).
 

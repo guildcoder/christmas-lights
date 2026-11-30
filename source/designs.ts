@@ -16,3 +16,16 @@ export function designColor(index:number,design:LightDesign,count=100,offset=0,r
  const group=Math.max(1,design.groupSize||1);
  return design.colors[Math.floor((i+offset)/group)%design.colors.length]||'#ffffff';
 }
+
+export function validDesignPalettes(value:unknown):Record<string,string[]>{
+ if(!value||typeof value!=='object')return {};
+ const saved=value as Record<string,unknown>;
+ const palettes:Record<string,string[]>={};
+ for(const preset of designPresets){
+   const colors=saved[preset.id];
+   if(Array.isArray(colors)&&colors.length===preset.colors.length&&colors.every(color=>typeof color==='string'&&/^#[0-9a-f]{6}$/i.test(color))){
+     palettes[preset.id]=colors;
+   }
+ }
+ return palettes;
+}
