@@ -12,3 +12,29 @@ header{padding-top:calc(24px + env(safe-area-inset-top));align-items:center}.wor
 @media(max-width:550px){.design-grid{gap:7px}.design-grid button{padding:11px}.theme-toggle{min-height:40px}}
 
 body:has(.theme-dark){background:#0c1210}
+
+
+/* Cross Lights direct local Wi-Fi remote */
+.remote-pair{display:grid;gap:12px;margin:14px 0;padding:16px;background:#fff8e8;border:1px solid var(--line);border-radius:18px}
+.remote-pair h3,.remote-controls h3{font:700 16px Georgia,serif;color:var(--green);margin:8px 0 0}
+.remote-pair textarea{width:100%;min-height:110px;resize:vertical;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fffdf5;color:#263c2e;font:11px/1.45 ui-monospace,monospace;overflow-wrap:anywhere}
+.remote-status{display:flex;align-items:center;gap:9px;color:var(--green)}
+.remote-message{font-size:12px;color:var(--red);margin:0}
+.remote-disconnect{background:transparent!important}
+.remote-controls{display:grid;gap:14px;margin-top:18px}
+.remote-controls>button{min-height:58px}
+.remote-color{display:flex;align-items:center;justify-content:space-between;padding:16px;border-radius:16px;background:#fff8e8}
+.remote-color span{display:flex;align-items:center;gap:9px;font-weight:700}
+.remote-color input{width:56px;height:48px}
+.remote-controls>label:not(.remote-color){display:grid;gap:8px;padding:16px;border-radius:16px;background:#fff8e8}
+.remote-designs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.remote-designs button{display:grid;gap:9px;text-align:left;padding:12px;min-width:0}
+.remote-designs i{display:flex;gap:3px;height:12px}
+.remote-designs b{flex:1;border-radius:3px}
+.remote-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.remote-actions button{padding:8px 4px;font-size:12px}
+.remote-off{background:#6b302e!important;color:white!important}
+.theme-dark .remote-pair,.theme-dark .remote-color,.theme-dark .remote-controls>label:not(.remote-color){background:#1a2821;color:#e8eee8;border-color:#34473d}
+.theme-dark .remote-pair textarea{background:#101b16;color:#e8eee8;border-color:#3b5146}
+.theme-dark .remote-status,.theme-dark .remote-pair h3,.theme-dark .remote-controls h3{color:#f0d9ad}
+@media(max-width:550px){.remote-pair{padding:13px}.remote-actions button{font-size:11px;gap:4px}.remote-designs{grid-template-columns:1fr 1fr}}
