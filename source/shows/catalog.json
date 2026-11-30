@@ -1,0 +1,14 @@
+{
+  "schema": "cross-lights-show-library/1",
+  "shows": [
+    {
+      "id": "christmas-time-is-here",
+      "title": "Christmas Time Is Here",
+      "artist": "Vince Guaraldi Trio",
+      "show": "./christmas-time-is-here.json",
+      "audio": "./audio/Vince Guaraldi Trio - Christmas Time Is Here (Vocal).mp3",
+      "duration": 165.83689583333333,
+      "downloadRequired": true
+    }
+  ]
+}

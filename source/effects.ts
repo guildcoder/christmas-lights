@@ -1,5 +1,5 @@
 export const liveEffects=['Golden pulse','Candle swell','Holly & berry','Carol colors','Bass glow','Treble bells','Melody colors','Alternating verse','Snowfall glow','Vintage fade','Christmas heartbeat','Silent night','Chorus bloom','Golden twinkle','Peppermint pop','Evergreen shimmer'];
-export const spatialEffects=['Notes apart','Piano keys','Comet trail','Center burst','Split harmony','Ribbon wave','Garland chase','Snow sparkles'];
+export const spatialEffects=['Notes apart','Piano keys','Comet trail','Center burst','Split harmony','Ribbon wave','Garland chase','Snow sparkles','Beat chase','Beat sweep','Beat strobe','Double flash','Beat bounce'];
 const palette=['#b52b35','#206647','#ffe6ad','#fff5d6'];
 export function showFrame(effect:string,t:number,pulse:number,band:number,accent:number,color:string){
  const wave=(Math.sin(t*1.4)+1)/2,slow=(Math.sin(t*.35)+1)/2;let hex=color,level=.25+.75*pulse;
@@ -33,6 +33,11 @@ export function pixelFrame(effect:string,i:number,n:number,t:number,pulse:number
  case 'Ribbon wave':return palette[Math.floor(x/8+t*3)%4];
  case 'Garland chase':return ((x+Math.floor(t*10))%12)<4?palette[0]:palette[1];
  case 'Snow sparkles':return Math.sin(x*97+t*4)>.85?palette[3]:color;
+ case 'Beat chase':{const p=(Math.floor(t*5)%n+n)%n;const d=(x-p+n)%n;return d<Math.max(2,Math.floor(n*.12))?palette[accent%3]:color;}
+ case 'Beat sweep':{const p=(Math.floor(t*3)%n+n)%n;return Math.abs(x-p)<Math.max(2,Math.floor(n*.06))?palette[band%3]:color;}
+ case 'Beat strobe':return pulse>.72?palette[accent%3]:'#17251f';
+ case 'Double flash':{const phase=t%1;return phase<.10||phase>.20&&phase<.30?palette[accent%3]:'#17251f';}
+ case 'Beat bounce':{const p=Math.abs(Math.sin(t*2.5))*n;return Math.abs(x-p)<Math.max(2,Math.floor(n*.08))?palette[band%3]:color;}
  default:return showFrame(effect,t,pulse,band,Math.floor(t*2),color).hex;
  }
 }
