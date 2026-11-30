@@ -1,9 +1,11 @@
 export const liveEffects=['Golden pulse','Candle swell','Holly & berry','Carol colors','Bass glow','Treble bells','Melody colors','Alternating verse','Snowfall glow','Vintage fade','Christmas heartbeat','Silent night','Chorus bloom','Golden twinkle','Peppermint pop','Evergreen shimmer'];
-export const spatialEffects=['Notes apart','Piano keys','Comet trail','Center burst','Split harmony','Ribbon wave','Garland chase','Snow sparkles','Beat chase','Beat sweep','Beat strobe','Double flash','Beat bounce'];
+export const spatialEffects=['Notes apart','Piano keys','Comet trail','Center burst','Split harmony','Ribbon wave','Garland chase','Snow sparkles','Beat chase','Beat sweep','Beat strobe','Double flash','Beat bounce','Roofline sweep','Twin comets','Candy cane chase','Center-out blackout','Alternating arches','Snowfall accents'];
 const palette=['#b52b35','#206647','#ffe6ad','#fff5d6'];
 export function showFrame(effect:string,t:number,pulse:number,band:number,accent:number,color:string){
  const wave=(Math.sin(t*1.4)+1)/2,slow=(Math.sin(t*.35)+1)/2;let hex=color,level=.25+.75*pulse;
  switch(effect){
+ case 'Roofline sweep':case 'Twin comets':case 'Candy cane chase':case 'Center-out blackout':case 'Alternating arches':case 'Snowfall accents':
+   hex=palette[accent%palette.length];level=pulse>.45?.35+.65*pulse:0;break;
  case 'Candle swell':level=.35+.65*wave;break;
  case 'Holly & berry':hex=palette[accent%2];break;
  case 'Carol colors':hex=palette[accent%4];break;
@@ -23,8 +25,16 @@ export function showFrame(effect:string,t:number,pulse:number,band:number,accent
  return {hex,level:Math.max(0,Math.min(1,level))};
 }
 export function pixelFrame(effect:string,i:number,n:number,t:number,pulse:number,band:number,start:number,center:number,reverse:boolean,color:string){
+ const accent=Math.floor(t*2);
  const x=((reverse?start-i:start+i)%n+n)%n,c=((reverse?start-center:start+center)%n+n)%n;const head=t*18%n;
+ const position=x/n, sweep=1-Math.abs((t*.9)%2-1), dark='#101916';
  switch(effect){
+ case 'Roofline sweep':return Math.abs(position-sweep)<.09?palette[band%3]:dark;
+ case 'Twin comets':return Math.min(Math.abs(position-sweep),Math.abs(position-(1-sweep)))<.06?palette[position<.5?0:3]:dark;
+ case 'Candy cane chase':{const stripe=Math.floor((x+Math.floor(t*18))/4)%6;return stripe<2?palette[stripe===0?0:3]:dark;}
+ case 'Center-out blackout':return Math.abs(Math.abs(x-c)/n-sweep*.6)<.07?palette[3]:dark;
+ case 'Alternating arches':return Math.floor(position*6)%2===accent%2&&pulse>.2?palette[accent%4]:dark;
+ case 'Snowfall accents':return Math.sin(x*97+Math.floor(t*8)*19)>.76&&pulse>.15?palette[3]:dark;
  case 'Notes apart':return Math.abs(Math.abs(x-c)-(t%1)*n/2)<5?palette[band%3]:color;
  case 'Piano keys':return Math.floor(x/7)%3===band?palette[band]: '#233c31';
  case 'Comet trail':return ((head-x+n)%n)<14?palette[2]:'#233c31';

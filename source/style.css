@@ -12,3 +12,10 @@ header{padding-top:calc(24px + env(safe-area-inset-top));align-items:center}.wor
 @media(max-width:550px){.design-grid{gap:7px}.design-grid button{padding:11px}.theme-toggle{min-height:40px}}
 
 body:has(.theme-dark){background:#0c1210}
+
+.playlist { padding: 0; list-style: none; display: grid; gap: .45rem; }
+.playlist li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: .35rem; align-items: center; }
+.playlist li small { grid-column: 1; grid-row: 2; }
+.playlist li button:first-child { text-align: left; overflow-wrap: anywhere; }
+.playlist li button[aria-current="true"] { outline: 2px solid currentColor; outline-offset: -2px; }
+.playlist li button:not(:first-child) { min-width: 38px; }
