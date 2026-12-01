@@ -36,7 +36,7 @@ Branch: `feature/offline-playlists-designs-dark-mode`
 - Added a repository show catalog and offline/iPad scheduling design notes.
 
 Important limitations still apply:
-- The current recovered Hello Fairy BLE protocol only exposes whole-strand power and HSV color. Spatial chase effects and per-bulb design presets are presently preview effects, not verified physical bulb commands.
+- Static DIY pattern transfer follows the recovered Hello Fairy 3.3.3 command sequence, but visual output and persistence must be verified on the physical strand. Spatial chase effects and music shows remain whole-strand cues, not animated per-bulb transfers.
 - The offline library data layer is in place, but the playlist manager UI, GitHub catalog downloader, local preflight checks, and dedicated iPad playback scheduler still need to be connected.
 - The catalog references the existing Christmas Time Is Here MP3, but the MP3 binary is not yet present in the repository. Upload it to `source/shows/audio/` using the exact filename listed in `catalog.json`.
 - iOS Shortcuts cannot be silently installed or have a Time of Day automation created by a website. A user must import/approve a shortcut and create/authorize the personal automation in Apple's Shortcuts app.
