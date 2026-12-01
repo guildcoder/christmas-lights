@@ -10,6 +10,7 @@ const points=pointsOnPath([[0,0],[10,0],[10,10]],5);assert.deepEqual(points,[[0,
 for(let k=1800;k<=6500;k+=50)assert.match(warmthRGB(k),/^#[0-9a-f]{6}$/);
 const stereo=showStyles.find(v=>v.id==='stereo');assert.ok(stereo);
 const beats=[{time:0,strength:.9},{time:.5,strength:.8}];
+const peak=playlistCue(stereo,beats,.01,120,[1,1],1,[0,2],[0,1],1,'forward');assert.equal(peak.flash,true);
 const forward=playlistCue(stereo,beats,.2,120,[1,1],1,[0,2],[0,1],1,'forward');
 const reversed=playlistCue(stereo,beats,.2,120,[1,1],1,[0,2],[0,1],1,'reverse');
 const faster=playlistCue(stereo,beats,.2,120,[1,1],1,[0,2],[0,1],2,'forward');
