@@ -1,6 +1,6 @@
 # Cross Lights
 
-A Christmas light studio for a 100-bulb Hello Fairy strand. Cream paper, red lettering, fir green, a snowy house preview, and four simple destinations: Light Show, Color Wheel, Light Design, Connect.
+A Christmas light studio for a 50-bulb Hello Fairy BMSL20 strand. Cream paper, red lettering, fir green, a snowy house preview, and four simple destinations: Light Show, Color Wheel, Light Design, Connect.
 
 ## iPhone
 
@@ -12,7 +12,7 @@ For a standalone studio, open the site in Safari → Share → Add to Home Scree
 
 16 whole-strand effects work through the recovered color/brightness protocol. Play starts a built-in rhythm without a song; add audio files to build a playlist and follow analyzed onsets and coarse bass/mid/treble energy. This is not exact musical-note transcription. Audio stays on the device. The file chooser accepts any file, but decoding depends on the browser's codecs; 60 MB / 15 minute limits protect phone memory.
 
-Spatial previews include Notes apart, Piano keys, Comet trail, Center burst, Split harmony, Ribbon wave, Garland chase and Snow sparkles. **Individual-bulb writes are not implemented**: these use a whole-strand pulse fallback on hardware. The roofline editor and individual bulb colors are previews, not claims of verified per-pixel output.
+Spatial show previews include Notes apart, Piano keys, Comet trail, Center burst, Split harmony, Ribbon wave, Garland chase and Snow sparkles. Music playback still sends whole-strand color cues. Light Design can write a static 50-bulb pattern through the recovered Hello Fairy DIY1 command path to slot 1; each write replaces that slot's previous design. Check the physical strand after writing and disconnecting.
 
 Start playback manually. Bluefy should stay visible and the device awake for live playback. Light Design lets you customize each preset’s colors, with changes saved in the current browser. The physical color gamut and any dedicated white LEDs depend on the strand.
 

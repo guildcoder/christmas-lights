@@ -16,23 +16,9 @@ export function deviceInfo(p:Uint8Array){if(p.length<5)throw Error('Device info 
 export function deviceStatus(p:Uint8Array){if(p.length<5||p[3]>1||p[4]>3)throw Error('Unrecognized status response');return{on:p[3]===1,mode:p[4]};}
 
 
-// Hello Fairy 3.3.3 DIY static-frame transfer, recovered from its DEX.
-// D0 mode 6 selects H palette mode; D0 3 begins static DIY, D2 (0xDA)
-// sends indexed 16-bit bulb positions with one-byte H color codes; D0 4 saves,
-// and D0 1 activates the saved static frame.
-export function diyHueCode(hex:string){
- if(!/^#[0-9a-f]{6}$/i.test(hex))throw Error('Invalid design color');
- const r=parseInt(hex.slice(1,3),16)/255,g=parseInt(hex.slice(3,5),16)/255,b=parseInt(hex.slice(5,7),16)/255;
- const max=Math.max(r,g,b),min=Math.min(r,g,b),delta=max-min;
- if(max===0)return 254;
- if(hex.toUpperCase()==='#FFC56E')return 253;
- if(delta/max<0.1)return 255;
- let hue=0;if(delta)hue=(max===r?(g-b)/delta+(g<b?6:0):max===g?(b-r)/delta+2:(r-g)/delta+4)*60;
- return Math.max(0,Math.min(180,Math.floor(hue/2)));
-}
-export function diyStaticTransferPlan(colors:string[]){
- if(!Array.isArray(colors)||colors.length<1||colors.length>500)throw Error('The static design must contain 1–500 bulbs');
- const packets:Uint8Array[]=[frame(0xD0,[0,100,50,6]),frame(0xD0,[0,100,50,3])];
- for(let offset=0;offset<colors.length;offset+=5){const payload=[1];for(let i=offset;i<Math.min(offset+5,colors.length);i++)payload.push((i>>8)&255,i&255,diyHueCode(colors[i]));packets.push(frame(0xDA,payload));}
- packets.push(frame(0xD0,[0,100,50,4]),frame(0xD0,[0,100,50,1]));return packets;
-}
+const rgbFromHex=(hex:string)=>{if(!/^#[0-9a-f]{6}$/i.test(hex))throw Error('Invalid design color');return[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));};
+// Hello Fairy 3.3.3 DIY1 commands, recovered from SetDiy1SettingCmd and
+// SetDiy1ColorCmd. Bulb indices are 1-based and the ending bulb is inclusive.
+export function diy1SettingsPacket(slot=1){uint(slot,255);if(slot<1)throw Error('DIY1 slot must be at least 1');return frame(13,[slot,1,50,1,100,1,0]);}
+export function diy1ColorPacket(start:number,end:number,color:string,slot=1){uint(slot,255);uint(start,255);uint(end,255);if(slot<1||start<1||end<start)throw Error('Invalid DIY1 color range');return frame(13,[slot,15,start,end,...rgbFromHex(color)]);}
+export function diy1PatternPackets(colors:string[],slot=1){if(!Array.isArray(colors)||colors.length<2||colors.length>255)throw Error('DIY1 pattern needs 2–255 bulbs');const packets=[diy1SettingsPacket(slot)];let start=0,prior=colors[0].toLowerCase();rgbFromHex(colors[0]);for(let i=1;i<=colors.length;i++){const current=colors[i]?.toLowerCase();if(i<colors.length){rgbFromHex(colors[i]);if(current===prior)continue;}packets.push(diy1ColorPacket(start+1,i,prior,slot));start=i;prior=current??'';}return packets;}
