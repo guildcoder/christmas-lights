@@ -3,9 +3,9 @@ import {Wifi,Copy,Link2,Unplug,Power,Play,Pause,Square,Sun,Palette,Music2} from 
 import {designPresets} from './designs';
 
 function normalizeSdp(raw:string){
- const lines=raw.replace(/^\\uFEFF/,'').replace(/\\r\\n?/g,'\\n').split('\\n').map(line=>line.trim()).filter(Boolean);
+ const lines=raw.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').split('\n').map(line=>line.trim()).filter(Boolean);
  if(lines[0]!=='v=0'||!lines[1]?.startsWith('o='))throw new Error('Invalid WebRTC text. It must begin with v=0 followed by an o= line. Copy the complete offer or answer again.');
- return lines.join('\\r\\n')+'\\r\\n';
+ return lines.join('\r\n')+'\r\n';
 }
 type Command={type:string;value?:string|number|boolean};
 type Props={isRemote:boolean;onCommand?:(command:Command)=>void;snapshot?:{power:boolean;color:string;brightness:number}};
