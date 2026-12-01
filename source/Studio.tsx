@@ -44,7 +44,7 @@ export default function Studio(){
  const [finished,setFinished]=useState(false);
  const [showBands,setShowBands]=useState<number[]>([]),[showLeftBands,setShowLeftBands]=useState<number[]>([]),[showRightBands,setShowRightBands]=useState<number[]>([]);
  const [showSpeed,setShowSpeed]=useState(1),[showDirection,setShowDirection]=useState<'forward'|'reverse'>('forward'),[showSections,setShowSections]=useState(8);
- const [starting,setStarting]=useState(false);
+ const [starting,setStarting]=useState(false),[showLink,setShowLink]=useState<'idle'|'starting'|'live'|'paused'|'fallback'|'error'>('idle'),[showFrames,setShowFrames]=useState(0),[showPackets,setShowPackets]=useState(0);
  const startPending=useRef(false);
  const retryTrack=useRef('');
  const [previewTime,setPreviewTime]=useState<number|null>(null);
@@ -115,7 +115,7 @@ export default function Studio(){
    startPending.current=true;setStarting(true);setToast('');
    try{
      await player.play();
-     retryTrack.current='';setPlaying(true);
+     retryTrack.current='';fairy.resetDiy1LiveState();setShowFrames(0);setShowPackets(0);if(fairy.verified&&fairy.deviceModel.toUpperCase().includes('BMSL20')&&fairy.bulbCount===50){setDevicePatternActive(true);setLive(false);setShowLink('starting');}else{setDevicePatternActive(false);if(fairy.verified)setLive(true);setShowLink(fairy.verified?'fallback':'idle');}setPlaying(true);
    }catch(error){
      retryTrack.current=track.id;setPlaying(false);
      const reason=error instanceof Error?error.name:'';
@@ -191,7 +191,6 @@ export default function Studio(){
  }
 
  async function play(){
-  setDevicePatternActive(false);
    if(startPending.current)return;
    setPreviewTime(null);
    if(playing){audio.current?.pause();setPlaying(false);return;}
@@ -199,7 +198,6 @@ export default function Studio(){
    const active=tracks.find(track=>track.id===activeTrack);
    if(!tracks.length||!player)return;
    setSelected([]);setPower(true);
-   if(fairy.verified)setLive(true);
    const first=tracks[0];
    if(finished){
      if(active?.id!==first.id){await activateTrack(first,true);return;}
@@ -216,8 +214,42 @@ export default function Studio(){
  const points=pointsOnPath(nodes,count);
  const showStyle=getShowStyle(effect);
  const frame=playlistCue(showStyle,beats,time,bpm,showBands,duration,showLeftBands,showRightBands,showSpeed,showDirection);
+ const canStreamDiyShow=fairy.verified&&fairy.deviceModel.toUpperCase().includes('BMSL20')&&fairy.bulbCount===50&&count===50;
  const showPreview=playing||tab==='Music';
  const previewFrame=previewTime===null?frame:playlistCue(showStyle,beats,previewTime,bpm,showBands,duration,showLeftBands,showRightBands,showSpeed,showDirection);
+ useEffect(()=>{
+  if(!playing){
+   if(showLink==='live'||showLink==='starting')setShowLink(finished?'idle':'paused');
+   return;
+  }
+  if(!canStreamDiyShow){
+   setDevicePatternActive(false);setShowLink(fairy.verified?'fallback':'idle');
+   return;
+  }
+  let cancelled=false;
+  setDevicePatternActive(true);setLive(false);setShowLink('starting');
+  const pushFrame=async()=>{
+   if(cancelled||fairy.busy||!audio.current)return;
+   const showTime=audio.current.currentTime;
+   const liveCue=playlistCue(showStyle,beats,showTime,bpm,showBands,duration,showLeftBands,showRightBands,showSpeed,showDirection);
+   const colors=Array.from({length:50},(_,index)=>{
+    const value=rooflineColor(showStyle,liveCue,index,50,{direction:showDirection,sections:showSections});
+    return value.toLowerCase()==='#101916'?'#000000':value;
+   });
+   try{
+    const packets=await fairy.writeDiy1LiveFrame(colors,6);
+    if(cancelled)return;
+    setShowLink('live');
+    if(packets){setShowFrames(value=>value+1);setShowPackets(value=>value+packets);}
+   }catch(error){
+    if(cancelled)return;
+    setDevicePatternActive(false);setShowLink('error');setToast(error instanceof Error?error.message:'Live strand show stopped. Reconnect and retry.');
+   }
+  };
+  void pushFrame();
+  const timer=window.setInterval(()=>void pushFrame(),160);
+  return()=>{cancelled=true;window.clearInterval(timer);};
+ },[playing,finished,activeTrack,effect,bpm,beats,showBands,showLeftBands,showRightBands,duration,showSpeed,showDirection,showSections,count,linkRevision]);
  useEffect(()=>{if(!live||!fairy.verified||selected.length||devicePatternActive){desired.current=[];return;}const level=brightness;desired.current=power?[colorPacket(playing?frame.hex:color,level)]:[];},[live,linkRevision,color,brightness,power,playing,frame.hex,frame.level,selected.length,devicePatternActive]);
  useEffect(()=>{if(!live||devicePatternActive)return;const tick=setInterval(async()=>{if(uploadLock.current||fairy.busy||!fairy.verified||selected.length||devicePatternActive)return;if(sendPower.current!==power){if(await fairy.send(powerPacket(power)))sendPower.current=power;return;}if(!power)return;const packet=desired.current[0];if(!packet)return;const key=Array.from(packet).join(',');if(sent.current!==key&&await fairy.send(packet))sent.current=key;},playing?260:300);return()=>clearInterval(tick);},[live,power,tab,selected.length,playing,uploading,devicePatternActive]);
  const minutes=(v:number)=>`${Math.floor(v/60)}:${String(Math.floor(v%60)).padStart(2,'0')}`;
@@ -242,7 +274,7 @@ export default function Studio(){
  }
  function mapSvg(){return <svg className="bulb-map" preserveAspectRatio="none" viewBox="0 0 100 75" onPointerMove={e=>{if(drag.current===null)return;const box=e.currentTarget.getBoundingClientRect();const x=Math.max(0,Math.min(100,(e.clientX-box.left)/box.width*100)),y=Math.max(0,Math.min(75,(e.clientY-box.top)/box.height*75));setNodes(v=>v.map((p,i)=>i===drag.current?[x,y]:p));}} onPointerUp={()=>drag.current=null} onPointerCancel={()=>drag.current=null}><polyline points={nodes.map(p=>p.join(',')).join(' ')} fill="none" stroke="#eacc8b" strokeWidth=".24"/>{points.map((p,i)=><circle key={i} cx={p[0]} cy={p[1]} r={selected.includes(i)?.8:.44} fill={bulbColor(i)} opacity={showPreview?(showStyle.motion==='glow'?Math.max(.25,previewFrame.level):1):power?brightness/100:.5} stroke={selected.includes(i)?'white':'none'} strokeWidth=".2" style={{filter:(showPreview||power)&&bulbColor(i)!=='#101916'?'drop-shadow(0 0 .6px #ffbc55)':'none',cursor:'pointer'}} onClick={()=>{if(showPreview)return;setSelected(v=>v.includes(i)?v.filter(n=>n!==i):[...v,i]);setToast(`Bulb ${i+1} ${selected.includes(i)?'deselected':'selected'}`);}}><title>Bulb {i+1}</title></circle>)}{editing&&nodes.map((p,i)=><circle key={i} cx={p[0]} cy={p[1]} r="1.3" fill="#b6372e" stroke="#fff0cb" strokeWidth=".3" onPointerDown={e=>{drag.current=i;e.currentTarget.setPointerCapture(e.pointerId);e.stopPropagation();}}/> )}</svg>}
 
- const scene=<div className="scene" ref={housePreview}><img src={'./snowy-house.webp'} alt="Snowy illustration of your house from the corner, with trees removed and an editable light strand"/>{mapSvg()}<span className="stamp">{devicePatternActive?'DIY1 · STORED':live&&fairy.verified&&!selected.length?'CONNECTED · WHOLE STRAND':'PREVIEW'}</span><span className="strand-label end">{count} · END</span><span className="strand-label start">1 · START</span><div className="scene-caption"><span>Roofline</span><span>{count} bulbs · right → left</span></div></div>;
+ const scene=<div className="scene" ref={housePreview}><img src={'./snowy-house.webp'} alt="Snowy illustration of your house from the corner, with trees removed and an editable light strand"/>{mapSvg()}<span className="stamp">{showLink==='live'||showLink==='starting'||showLink==='paused'?'DIY1 · LIVE SHOW':devicePatternActive?'DIY1 · STORED':live&&fairy.verified&&!selected.length?'CONNECTED · WHOLE STRAND':'PREVIEW'}</span><span className="strand-label end">{count} · END</span><span className="strand-label start">1 · START</span><div className="scene-caption"><span>Roofline</span><span>{count} bulbs · right → left</span></div></div>;
  const positionControls=<><label>Start · {start+1}<input type="range" min="0" max={count-1} value={start} onChange={e=>setStart(+e.target.value)}/></label><label>Center · {center+1}<input type="range" min="0" max={count-1} value={center} onChange={e=>setCenter(+e.target.value)}/></label><button onClick={()=>setReverse(!reverse)}>{reverse?'← Reverse':'Forward →'}</button></>;
  return <div className={'page '+(theme==='dark'?'theme-dark':'theme-light')}><header><div><span className="masthead-small">YOUR CHRISTMAS LIGHTS</span><button className="wordmark" onClick={()=>setTab('Home')} aria-label="Cross Lights home"><span>Cross</span><b>LIGHTS</b></button></div><div className="header-actions"><button className="theme-toggle" aria-label={theme==='dark'?'Switch to light theme':'Switch to dark theme'} onClick={()=>setTheme(v=>{const n=v==='dark'?'light':'dark';localStorage.setItem('cross-lights-theme',n);return n;})}>{theme==='dark'?'Light':'Dark'}</button><button className="connect-icon" aria-label="Open connection controls" onClick={()=>setTab('Connect')}><Bluetooth size={21}/></button></div></header>
  <nav aria-label="Main">{(isRemote?[]:['Home','Music','Lights','Layout','Connect','Remote']).map(n=><button key={n} aria-current={tab===n?'page':undefined} onClick={()=>setTab(n)}>{React.createElement(({Home:House,Lights:Sun,Music:Music2,Layout:Sparkles,Connect:Bluetooth,Remote:Wifi} as any)[n],{size:21})}<span>{{Home:'Home',Music:'Light Show',Lights:'Color Wheel',Layout:'Light Design',Connect:'Connect',Remote:'Remote'}[n]}</span></button>)}</nav>
@@ -259,11 +291,11 @@ export default function Studio(){
    <div><h2>Light Show</h2><p className="note">{playing?'Now playing':finished?'Playlist finished':song&&time>0?'Paused':'Ready to play'}{(playing||time>0)&&song?' · '+song.replace(/\.mp3$/i,''):''}</p></div>
    <span>{tracks.length} {tracks.length===1?'song':'songs'} · {minutes(tracks.reduce((total,track)=>total+track.duration,0))}</span>
  </div>
- <button className="solid show-play" disabled={!playlistReady||busy||starting||!tracks.length} onClick={play}>
-   {playing?<Pause size={25}/>:<Play size={25}/>} {starting?'Starting audio…':playing?'Pause playlist':finished?'Play playlist again':time>0?'Resume playlist':'Play playlist'}
+ <button className="solid show-play" disabled={!playlistReady||busy||starting||uploading||!tracks.length} onClick={play}>
+   {playing?<Pause size={25}/>:<Play size={25}/>} {starting?'Starting music & strand show…':playing?(canStreamDiyShow?'Pause music & strand show':'Pause music'):finished?(canStreamDiyShow?'Play music on device & send show again':'Play music again'):time>0?(canStreamDiyShow?'Resume music & strand show':'Resume music'):(canStreamDiyShow?'Play music on device & send show to strand':'Play music on this device')}
  </button>
  {song&&<div className="show-progress"><progress aria-label="Current song progress" max={duration||1} value={Math.min(time,duration)}/><span>{minutes(time)} / {minutes(duration)}</span></div>}
- <p className="note">Connect the lights in Bluefy, plug the iPad into your FM transmitter, and keep this page open while the playlist runs.</p>
+ <p className="note" role="status">{showLink==='live'?`Music is playing on this device · per-bulb show live on the strand · ${showFrames} frames / ${showPackets} packets`:showLink==='starting'?'Music is playing · preparing the per-bulb strand show…':showLink==='paused'?'Music and strand movement paused. Resume to continue together.':showLink==='error'?'The music can continue, but the live strand transfer stopped. Reconnect before retrying.':showLink==='fallback'?'Music is playing with whole-strand color cues. Identify the 50-bulb BMSL20 for moving per-bulb output.':'Connect and identify the strand in Bluefy, then Play will run music here and send the moving show to the lights.'}</p><p className="note">Plug this device into your FM transmitter and keep Cross Lights open while the playlist runs. Live motion uses reserved DIY1 slot 6; your saved Light Design remains in slot 1.</p>
  <div className="toolbar"><h3>Playlist</h3><label className="file-button">{busy?'Reading songs…':'Add MP3 files'}<input type="file" accept=".mp3,audio/mpeg" multiple disabled={busy||starting||playing||!playlistReady} onChange={e=>{void importAudio(Array.from(e.target.files??[]));e.target.value='';}}/></label></div>
  {tracks.length===0&&<p className="note">Add your MP3s, choose a lighting style for each song, then press Play playlist.</p>}
  {tracks.length>0&&<ol className="show-queue" aria-label="Show playlist">{tracks.map((track,index)=>{
@@ -291,7 +323,7 @@ export default function Studio(){
      </div>
    </li>;
  })}</ol>}
- <div className="show-style"><div className="design-swatches" aria-label={showStyle.name+' colors'}>{showStyle.colors.map(hex=><i key={hex} style={{background:hex}}/>)}</div><strong>{showStyle.name}</strong><p className="note">{showStyle.description} The preview uses beat timing and left/right audio analysis. Static C9 DIY designs can be written from Light Design; spatial show cues still use whole-strand colors.</p></div>
+ <div className="show-style"><div className="design-swatches" aria-label={showStyle.name+' colors'}>{showStyle.colors.map(hex=><i key={hex} style={{background:hex}}/>)}</div><strong>{showStyle.name}</strong><p className="note">{showStyle.description} The preview uses beat timing and left/right audio analysis. On the identified BMSL20, Play streams the moving per-bulb preview to DIY1 slot 6 while the music plays on this device.</p></div>
  <div className="show-tuning">
   <div className="toolbar"><h3>Performance controls</h3><span>Live preview responds to stereo audio</span></div>
   <div className="two">
@@ -299,10 +331,10 @@ export default function Studio(){
    <label>Direction<select value={showDirection} onChange={e=>setShowDirection(e.target.value as 'forward'|'reverse')}><option value="forward">Forward</option><option value="reverse">Reverse</option></select></label>
    <label>Sections · {showSections}<input type="range" min="4" max="16" step="1" value={showSections} onChange={e=>setShowSections(+e.target.value)}/></label>
   </div>
-  <p className="note">Stereo Split separates left/right channel energy in the preview. Bassline Drive, Stadium Wave and Fireworks Finale add layered movement, section changes and chorus builds. Spatial music-show animations still send whole-strand colors; the static DIY transfer is separate and has not been extended to animated frames.</p>
+  <p className="note">Stereo Split separates left/right channel energy in the preview. Bassline Drive, Stadium Wave and Fireworks Finale add layered movement, section changes and chorus builds. Moving show frames stream changed bulb ranges about six times per second. Bluetooth conditions determine the actual frame rate; Cross Lights skips a frame when the previous transfer is still busy.</p>
  </div>
  </section>}
- {tab==='Layout'&&<section className="controls"><div className="toolbar"><span className="layout-count"><House size={22}/> {count} bulbs</span><button className={editing?'solid':''} onClick={()=>setEditing(!editing)}>{editing?'Finish editing':'Move anchors'}</button></div><div className="two"><label>Strand direction<small>Bulb 1 right · bulb {count} left</small></label>{positionControls}<button onClick={()=>setNodes(initialNodes)}>Reset layout</button></div><section className="design-library"><div className="toolbar"><h2>Design presets</h2><span>{count}-bulb pattern preview</span></div><p className="note">Choose a sequence, then adjust its colors and bulbs per color.</p><div className="design-grid">{designPresets.map(d=><button key={d.id} className={designId===d.id?'design-selected':''} onClick={()=>{setDesignId(d.id);setGroupSize(d.groupSize);setBulbs({});setSelected([]);}}><span className="design-swatches">{(designPalettes[d.id]??d.colors).map((hex,i)=><i key={i} style={{background:hex}}/>)}</span><strong>{d.name}</strong><small>{d.description}</small></button>)}</div><div className="two" role="group" aria-label="Pattern colors">{activeColors.map((hex,index)=><label key={index}>Color {index+1}<input type="color" value={hex} onChange={event=>updateDesignColor(index,event.target.value)}/></label>)}<button disabled={!designPalettes[activeDesign.id]} onClick={resetDesignColors}>Reset preset colors</button></div><div className="two"><label>Bulbs per color <strong>{groupSize}</strong><input type="range" min="1" max="12" value={groupSize} onChange={e=>setGroupSize(+e.target.value)}/></label><label>Sequence offset <strong>{designOffset}</strong><input type="range" min="0" max="24" value={designOffset} onChange={e=>setDesignOffset(+e.target.value)}/></label></div><div className="actions"><button onClick={()=>setDesignReverse(v=>!v)}>{designReverse?'Normal direction':'Reverse pattern'}</button><button onClick={()=>{setBulbs({});setSelected([]);setToast('Design preview applied to the roofline.');}}>Apply to preview</button><button className="solid" onClick={()=>{if(!fairy.verified){setToast('Connect and identify the strand first.');return;}setDevicePatternActive(false);const solidColor=activeColors[0]??'#ffffff';setSelected([]);setPower(true);setColor(solidColor);setPreset(activeDesign.name);setLive(true);sent.current='';setToast('Set strand to solid '+activeDesign.name+' color.');}}>Set strand to solid color</button><button className="solid" disabled={!fairy.verified||!fairy.bulbCount||uploading||playing} onClick={()=>void uploadDesign()}><Upload size={16}/>{uploading?'Writing pattern…':'Write pattern to strand'}</button></div>{uploading&&<p className="note" role="status">Sending DIY1 RGB range packets · {uploadProgress}/{uploadTotal}. Keep Cross Lights open and Bluetooth connected.</p>}<p className="note">Writes the 50-bulb design to Hello Fairy DIY1 slot 1, replacing that slot's existing pattern. Check the strand after disconnecting; music shows still use whole-strand color cues.</p></section><p className="note">Back corner → bay windows → chimney → front.</p><details><summary>Layout notes</summary><p>Your strand has {count} LEDs, numbered right to left. Select bulbs to paint them in Lights. The snowy house is illustrated from your corner photo; obscured roof details are approximate. Static DIY designs can be transferred to the controller; animated per-bulb effects are not yet mapped.</p></details></section>}
+ {tab==='Layout'&&<section className="controls"><div className="toolbar"><span className="layout-count"><House size={22}/> {count} bulbs</span><button className={editing?'solid':''} onClick={()=>setEditing(!editing)}>{editing?'Finish editing':'Move anchors'}</button></div><div className="two"><label>Strand direction<small>Bulb 1 right · bulb {count} left</small></label>{positionControls}<button onClick={()=>setNodes(initialNodes)}>Reset layout</button></div><section className="design-library"><div className="toolbar"><h2>Design presets</h2><span>{count}-bulb pattern preview</span></div><p className="note">Choose a sequence, then adjust its colors and bulbs per color.</p><div className="design-grid">{designPresets.map(d=><button key={d.id} className={designId===d.id?'design-selected':''} onClick={()=>{setDesignId(d.id);setGroupSize(d.groupSize);setBulbs({});setSelected([]);}}><span className="design-swatches">{(designPalettes[d.id]??d.colors).map((hex,i)=><i key={i} style={{background:hex}}/>)}</span><strong>{d.name}</strong><small>{d.description}</small></button>)}</div><div className="two" role="group" aria-label="Pattern colors">{activeColors.map((hex,index)=><label key={index}>Color {index+1}<input type="color" value={hex} onChange={event=>updateDesignColor(index,event.target.value)}/></label>)}<button disabled={!designPalettes[activeDesign.id]} onClick={resetDesignColors}>Reset preset colors</button></div><div className="two"><label>Bulbs per color <strong>{groupSize}</strong><input type="range" min="1" max="12" value={groupSize} onChange={e=>setGroupSize(+e.target.value)}/></label><label>Sequence offset <strong>{designOffset}</strong><input type="range" min="0" max="24" value={designOffset} onChange={e=>setDesignOffset(+e.target.value)}/></label></div><div className="actions"><button onClick={()=>setDesignReverse(v=>!v)}>{designReverse?'Normal direction':'Reverse pattern'}</button><button onClick={()=>{setBulbs({});setSelected([]);setToast('Design preview applied to the roofline.');}}>Apply to preview</button><button className="solid" onClick={()=>{if(!fairy.verified){setToast('Connect and identify the strand first.');return;}setDevicePatternActive(false);const solidColor=activeColors[0]??'#ffffff';setSelected([]);setPower(true);setColor(solidColor);setPreset(activeDesign.name);setLive(true);sent.current='';setToast('Set strand to solid '+activeDesign.name+' color.');}}>Set strand to solid color</button><button className="solid" disabled={!fairy.verified||!fairy.bulbCount||uploading||playing} onClick={()=>void uploadDesign()}><Upload size={16}/>{uploading?'Writing pattern…':'Write pattern to strand'}</button></div>{uploading&&<p className="note" role="status">Sending DIY1 RGB range packets · {uploadProgress}/{uploadTotal}. Keep Cross Lights open and Bluetooth connected.</p>}<p className="note">Writes the 50-bulb design to Hello Fairy DIY1 slot 1, replacing that slot's existing pattern. Light Show uses reserved DIY1 slot 6 for live movement, so this saved design remains separate.</p></section><p className="note">Back corner → bay windows → chimney → front.</p><details><summary>Layout notes</summary><p>Your strand has {count} LEDs, numbered right to left. Select bulbs to paint them in Lights. The snowy house is illustrated from your corner photo; obscured roof details are approximate. Static DIY designs transfer through slot 1. Animated Light Shows stream per-bulb movement through reserved slot 6 while the music plays on this device.</p></details></section>}
  {tab==='Remote'&&<RemotePanel isRemote={false} onCommand={handleRemoteCommand} snapshot={{power,color,brightness}}/>}
  {tab==='Connect'&&<><ConnectionPanel color={color} brightness={brightness}/><details><summary>Install on iPhone</summary><p>In Safari, open Share → Add to Home Screen. Cross Lights saves its studio for offline use after your first visit. Use Bluefy for live Bluetooth control; installing from Safari does not add Bluetooth support. Keep Bluefy visible and your phone awake during music shows. Audio and designs stay in this browser, separately from other browsers.</p></details></>}
  </>}</main><footer><button onClick={()=>download({schema:'christmas-glow-project/1',color,brightness,kelvin,count,start,center,reverse,nodes,bulbs,preset,power,designId,groupSize,designOffset,designReverse,designPalettes},'christmas-glow-project.json')}>Save settings</button><label className="restore">Restore<input type="file" accept=".json" onChange={async e=>{try{const f=e.target.files?.[0];if(!f)return;const v=JSON.parse(await f.text());if(!['christmas-glow-project/1','hearthlight-project/1'].includes(v.schema)||!Number.isInteger(v.count)||v.count<2||v.count>500||!/^#[0-9a-f]{6}$/i.test(v.color)||!Array.isArray(v.nodes)||v.nodes.length<2||v.nodes.some((p:any)=>!Array.isArray(p)||p.length!==2||p.some((n:any)=>typeof n!=='number'||!Number.isFinite(n))))throw Error();setColor(v.color);setBrightness(Math.max(0,Math.min(100,Number(v.brightness)||0)));changeCount(50);setStart(Math.max(0,Math.min(v.count-1,Number(v.start)||0)));setCenter(Math.max(0,Math.min(v.count-1,Number(v.center)||0)));setReverse(!!v.reverse);setNodes(v.nodes.map((p:number[])=>[Math.max(0,Math.min(100,p[0])),Math.max(0,Math.min(75,p[1]))]));setBulbs(Object.fromEntries(Object.entries(v.bulbs||{}).filter(([k,c])=>/^\d+$/.test(k)&&+k<v.count&&typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c))) as Record<number,string>);setKelvin(Math.max(1000,Math.min(4000,Number(v.kelvin)||2400)));setPreset(typeof v.preset==='string'?v.preset:'Imported');setPower(!!v.power);if(typeof v.designId==='string'&&designPresets.some(preset=>preset.id===v.designId)){setDesignId(v.designId);setGroupSize(Math.max(1,Math.min(12,Math.trunc(Number(v.groupSize)||1))));setDesignOffset(Math.max(0,Math.min(24,Math.trunc(Number(v.designOffset)||0))));setDesignReverse(!!v.designReverse);setDesignPalettes(validDesignPalettes(v.designPalettes));}setToast('Settings restored.');}catch{setToast('Unable to read these settings.');}e.target.value='';}}/></label><span>CROSS LIGHTS</span></footer>{toast&&<div className="toast" role="status">{toast}</div>}</div>;

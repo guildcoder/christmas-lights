@@ -10,9 +10,9 @@ For a standalone studio, open the site in Safari → Share → Add to Home Scree
 
 ## Shows
 
-16 whole-strand effects work through the recovered color/brightness protocol. Play starts a built-in rhythm without a song; choose audio to follow analyzed onsets and coarse bass/mid/treble energy. This is not exact musical-note transcription. Audio stays on the device. The file chooser accepts any file, but decoding depends on the browser's codecs; 60 MB / 15 minute limits protect phone memory.
+Light Show analyzes playlist onsets and coarse bass/mid/treble energy. On the identified 50-bulb BMSL20, Play runs the audio on this device and streams the moving per-bulb preview through DIY1 slot 6. This is not exact musical-note transcription. Audio stays on the device. The file chooser accepts any file, but decoding depends on the browser's codecs; 60 MB / 15 minute limits protect phone memory.
 
-13 spatial previews include Notes apart, Piano keys, Comet trail, Center burst, Split harmony, Ribbon wave, Garland chase and Snow sparkles. Music playback still sends whole-strand color cues. Light Design writes static per-bulb RGB ranges through the recovered Hello Fairy DIY1 command `0x0D` to slot 1 on the identified BMSL20. This replaces that slot's previous pattern; check the physical strand after writing and disconnecting.
+13 spatial show styles use beat timing, stereo bands and directional movement. On the identified 50-bulb BMSL20, Play runs music on the device and streams only changed per-bulb RGB ranges through Hello Fairy DIY1 command `0x0D` in reserved slot 6. Light Design keeps its saved pattern in slot 1. If Bluetooth is unavailable, playback falls back to whole-strand color cues.
 
 The existing single-show music schedule still requires Bluefy visible, the iPad awake, retained audio and schedules enabled. Multi-show offline playlist scheduling is not yet wired into the UI. Strand timers use recovered controller on/off records, with readback verification, and are separate from music schedules. Wi-Fi transport, autonomous uploaded shows and Shortcuts are not implemented. The physical color gamut and any dedicated white LEDs depend on the strand; RGB warm-white approximations cannot add hardware channels.
 
@@ -36,7 +36,7 @@ Branch: `feature/offline-playlists-designs-dark-mode`
 - Added a repository show catalog and offline/iPad scheduling design notes.
 
 Important limitations still apply:
-- DIY1 static pattern transfer follows the `SetDiy1SettingCmd` and `SetDiy1ColorCmd` serializers recovered from Hello Fairy 3.3.3. Visual output and persistence still need physical confirmation. Spatial chase effects and music shows remain whole-strand cues, not animated per-bulb transfers. See `research/PHONE-ONLY.md` for the decoded fields.
+- DIY1 static and live transfers follow the `SetDiy1SettingCmd` and `SetDiy1ColorCmd` serializers recovered from Hello Fairy 3.3.3. Live playback targets roughly six frame updates per second and skips updates while Bluetooth is busy. Physical output, timing and long-run stability still need confirmation on the strand. See `research/PHONE-ONLY.md` for the decoded fields.
 - The offline library data layer is in place, but the playlist manager UI, GitHub catalog downloader, local preflight checks, and dedicated iPad playback scheduler still need to be connected.
 - The catalog references the existing Christmas Time Is Here MP3, but the MP3 binary is not yet present in the repository. Upload it to `source/shows/audio/` using the exact filename listed in `catalog.json`.
 - iOS Shortcuts cannot be silently installed or have a Time of Day automation created by a website. A user must import/approve a shortcut and create/authorize the personal automation in Apple's Shortcuts app.

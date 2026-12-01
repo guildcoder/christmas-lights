@@ -10,9 +10,9 @@ For a standalone studio, open the site in Safari → Share → Add to Home Scree
 
 ## Shows
 
-16 whole-strand effects work through the recovered color/brightness protocol. Play starts a built-in rhythm without a song; add audio files to build a playlist and follow analyzed onsets and coarse bass/mid/treble energy. This is not exact musical-note transcription. Audio stays on the device. The file chooser accepts any file, but decoding depends on the browser's codecs; 60 MB / 15 minute limits protect phone memory.
+The playlist analyzes song onsets and coarse bass, mid and treble energy. Audio plays on the connected device while the identified 50-bulb BMSL20 receives moving per-bulb frames through Hello Fairy DIY1 slot 6. Cross Lights sends only changed RGB ranges and skips frames when Bluetooth is still busy. This is not exact musical-note transcription. Audio stays on the device. The file chooser accepts any file, but decoding depends on the browser's codecs; 60 MB / 15 minute limits protect phone memory.
 
-Spatial show previews include Notes apart, Piano keys, Comet trail, Center burst, Split harmony, Ribbon wave, Garland chase and Snow sparkles. Music playback still sends whole-strand color cues. Light Design can write a static 50-bulb pattern through the recovered Hello Fairy DIY1 command path to slot 1; each write replaces that slot's previous design. Check the physical strand after writing and disconnecting.
+Spatial show styles include Notes apart, Piano keys, Comet trail, Center burst, Split harmony, Ribbon wave, Garland chase and Snow sparkles. Light Design writes a persistent 50-bulb pattern to DIY1 slot 1, keeping saved designs separate from the live-show slot. Check the physical strand after writing and disconnecting.
 
 Start playback manually. Bluefy should stay visible and the device awake for live playback. Light Design lets you customize each preset’s colors, with changes saved in the current browser. The physical color gamut and any dedicated white LEDs depend on the strand.
 

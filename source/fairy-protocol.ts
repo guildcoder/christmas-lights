@@ -19,6 +19,23 @@ export function deviceStatus(p:Uint8Array){if(p.length<5||p[3]>1||p[4]>3)throw E
 const rgbFromHex=(hex:string)=>{if(!/^#[0-9a-f]{6}$/i.test(hex))throw Error('Invalid design color');return[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));};
 // Hello Fairy 3.3.3 DIY1 commands, recovered from SetDiy1SettingCmd and
 // SetDiy1ColorCmd. Bulb indices are 1-based and the ending bulb is inclusive.
-export function diy1SettingsPacket(slot=1){uint(slot,255);if(slot<1)throw Error('DIY1 slot must be at least 1');return frame(13,[slot,1,50,1,100,1,0]);}
+export function diy1SettingsPacket(slot=1,speed=50,brightness=100,changingMode=1,enabledStatus=0){uint(slot,255);uint(speed,100);uint(brightness,100);uint(changingMode,4);uint(enabledStatus,3);if(slot<1||slot>6)throw Error('DIY1 slot must be 1–6');return frame(13,[slot,1,speed,1,brightness,changingMode,enabledStatus]);}
 export function diy1ColorPacket(start:number,end:number,color:string,slot=1){uint(slot,255);uint(start,255);uint(end,255);if(slot<1||start<1||end<start)throw Error('Invalid DIY1 color range');return frame(13,[slot,15,start,end,...rgbFromHex(color)]);}
 export function diy1PatternPackets(colors:string[],slot=1){if(!Array.isArray(colors)||colors.length<2||colors.length>255)throw Error('DIY1 pattern needs 2–255 bulbs');const packets=[diy1SettingsPacket(slot)];let start=0,prior=colors[0].toLowerCase();rgbFromHex(colors[0]);for(let i=1;i<=colors.length;i++){const current=colors[i]?.toLowerCase();if(i<colors.length){rgbFromHex(colors[i]);if(current===prior)continue;}packets.push(diy1ColorPacket(start+1,i,prior,slot));start=i;prior=current??'';}return packets;}
+
+export function diy1FramePackets(colors:string[],previous:string[]|null,slot=6){
+ if(!Array.isArray(colors)||colors.length<2||colors.length>255)throw Error('DIY1 live frame needs 2–255 bulbs');
+ if(previous&&previous.length!==colors.length)previous=null;
+ const normalized=colors.map(color=>{rgbFromHex(color);return color.toLowerCase();});
+ const before=previous?.map(color=>color.toLowerCase())??null;
+ const packets:Uint8Array[]=[];
+ let index=0;
+ while(index<normalized.length){
+  if(before&&normalized[index]===before[index]){index++;continue;}
+  const color=normalized[index],start=index;
+  while(index+1<normalized.length&&normalized[index+1]===color)index++;
+  packets.push(diy1ColorPacket(start+1,index+1,color,slot));
+  index++;
+ }
+ return packets;
+}
