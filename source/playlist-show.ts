@@ -36,24 +36,21 @@ export function playlistCue(style:typeof showStyles[number],beats:Beat[],time:nu
  const previous=beats[index-1];
  const period=tempo?Math.max(.25,Math.min(1,60/tempo)):.58;
  const elapsed=beat?time-beat.time:time%period;
- const recentGap=previous?beat.time-previous.time:period;
- const pace=Math.min(.85,Math.max(.23,recentGap));
+ const recentGap=previous&&beat?beat.time-previous.time:period;
+ const pace=Math.min(.85,Math.max(.30,recentGap));
  const phase=Math.min(1,elapsed/pace);
  const step=beat?index:Math.floor(time/period);
  const soft=['glow','drift','sparkle'].includes(style.motion);
  const finale=['burst','comets','aurora'].includes(style.motion);
  const lastBars=finale&&duration>0&&time>=Math.max(duration*.82,duration-10);
- // Use each song's local onset levels so quieter recordings can still trigger accents.
- const recent=beats.slice(Math.max(0,index-8),Math.max(0,index));
- const average=recent.length?recent.reduce((sum,item)=>sum+item.strength,0)/recent.length:0;
- const strong=!!beat&&beat.strength>=.25&&(beat.strength>=.70||
-   (bands[index]===0?beat.strength>=average*.70:beat.strength>=average*1.22));
- const flash=strong&&elapsed<(soft?.23:.15);
- const accent=Math.max(0,1-phase)*(beat?.strength??.35);
- const travel=time*(pace<.37?2.35:1.2);
- const level=flash?(soft?.67:1):soft?.22+.34*accent:(lastBars?.46:.13)+.44*accent;
- const hex=flash?style.colors.at(-1)!:style.colors[(step+Math.floor(travel))%style.colors.length];
- return {step,phase,travel,flash,lastBars,hex,level};
+ // Beat energy becomes a decaying swell rather than a hard on/off flash.
+ const strength=beat?Math.max(.25,Math.min(1,beat.strength)):0;
+ const pulse=beat?strength*Math.exp(-Math.max(0,elapsed)/.48):0;
+ const accent=Math.max(0,1-phase)*strength;
+ const travel=time*(pace<.37?1.35:.72);
+ const level=soft?.30+.24*pulse:lastBars?.48:.32+.28*pulse;
+ const hex=style.colors[(step+Math.floor(travel))%style.colors.length];
+ return {step,phase,travel,lastBars,flash:false,hex,level:Math.max(.25,Math.min(.78,level))};
 }
 
 export function rooflineColor(style:typeof showStyles[number],cue:ReturnType<typeof playlistCue>,index:number,count:number){
