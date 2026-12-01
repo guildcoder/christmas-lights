@@ -12,7 +12,7 @@ import {analyze,Beat,logicalIndex,pointsOnPath,warmthRGB} from './show';
 import {designPresets,designColor,validDesignPalettes} from './designs';
 const initialNodes=[[97.5,39],[84.5,26],[68.5,35.5],[46,36.5],[32,28.5],[20,37.5],[3,39]];
 const palettes=[{name:'Christmas past',sub:'That old-fashioned glow',color:'#ffd58a'},{name:'Candlelight',sub:'Soft, golden & quiet',color:'#ffb95b'},{name:'Winter white',sub:'A fresh snowfall',color:'#fff1d6'},{name:'Holly & berry',sub:'A Christmas classic',color:'#b83c32'}];
-type Track = {id: string; file: File; effect: string; duration: number; beats: Beat[]; bands: number[]; energy: number[]; bpm: number | null};
+type Track = {id: string; file: File; effect: string; duration: number; beats: Beat[]; bands: number[]; leftBands?:number[]; rightBands?:number[]; energy: number[]; bpm: number | null};
 export default function Studio(){
  const [tab,setTab]=useState(location.hash==='#show'?'Music':location.hash==='#colors'?'Lights':location.hash==='#design'?'Layout':new URLSearchParams(location.search).get('remote')==='1'?'Remote':'Home'),[power,setPower]=useState(true),[color,setColor]=useState('#ffd58a'),[brightness,setBrightness]=useState(72),[kelvin,setKelvin]=useState(2400),[count,setCount]=useState(100),[start,setStart]=useState(0),[center,setCenter]=useState(50),[reverse,setReverse]=useState(false),[photo,setPhoto]=useState('front'),[nodes,setNodes]=useState(initialNodes),[editing,setEditing]=useState(false),[selected,setSelected]=useState<number[]>([]),[bulbs,setBulbs]=useState<Record<number,string>>({}),[preset,setPreset]=useState('Christmas past'),[toast,setToast]=useState(''),[ready,setReady]=useState(false);
  const [localPhoto,setLocalPhoto]=useState('');
@@ -41,7 +41,8 @@ export default function Studio(){
  const [tracks,setTracks]=useState<Track[]>([]);
  const [activeTrack,setActiveTrack]=useState('');
  const [finished,setFinished]=useState(false);
- const [showBands,setShowBands]=useState<number[]>([]);
+ const [showBands,setShowBands]=useState<number[]>([]),[showLeftBands,setShowLeftBands]=useState<number[]>([]),[showRightBands,setShowRightBands]=useState<number[]>([]);
+ const [showSpeed,setShowSpeed]=useState(1),[showDirection,setShowDirection]=useState<'forward'|'reverse'>('forward'),[showSections,setShowSections]=useState(8);
  const [starting,setStarting]=useState(false);
  const startPending=useRef(false);
  const retryTrack=useRef('');
@@ -103,7 +104,7 @@ export default function Studio(){
    player.src=objectURL.current;
    audio.current=player;
    setActiveTrack(track.id);setTime(0);setSong(track.file.name);setDuration(track.duration);
-   setBeats(track.beats);setShowBands(track.bands??[]);setBpm(track.bpm);setFinished(false);
+   setBeats(track.beats);setShowBands(track.bands??[]);setShowLeftBands(track.leftBands??track.bands??[]);setShowRightBands(track.rightBands??track.bands??[]);setBpm(track.bpm);setFinished(false);
    setEffect(track.effect);
    if(!autoplay){retryTrack.current='';setPlaying(false);return;}
    await startAudio(player,track);
@@ -155,8 +156,10 @@ export default function Studio(){
            for(let i=0;i<mono.length;i++)mono[i]+=samples[i]/decoded.numberOfChannels;
          }
          const result=analyze(mono,decoded.sampleRate);
+         const left=decoded.getChannelData(0),right=decoded.numberOfChannels>1?decoded.getChannelData(1):left;
          added.push({id:crypto.randomUUID(),file,effect:showStyles[(tracks.length+added.length)%showStyles.length].id,duration:decoded.duration,
            beats:result.beats,bands:result.beats.map(beat=>onsetBand(mono,decoded.sampleRate,beat.time)),
+           leftBands:result.beats.map(beat=>onsetBand(left,decoded.sampleRate,beat.time)),rightBands:result.beats.map(beat=>onsetBand(right,decoded.sampleRate,beat.time)),
            energy:result.energy,bpm:result.bpm});
        }catch{skipped.push(file.name);}
      }
@@ -210,13 +213,13 @@ export default function Studio(){
  function download(value:unknown,name:string){const u=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
  const points=pointsOnPath(nodes,count);
  const showStyle=getShowStyle(effect);
- const frame=playlistCue(showStyle,beats,time,bpm,showBands,duration);
+ const frame=playlistCue(showStyle,beats,time,bpm,showBands,duration,showLeftBands,showRightBands,showSpeed,showDirection);
  const showPreview=playing||tab==='Music';
- const previewFrame=previewTime===null?frame:playlistCue(showStyle,beats,previewTime,bpm,showBands,duration);
+ const previewFrame=previewTime===null?frame:playlistCue(showStyle,beats,previewTime,bpm,showBands,duration,showLeftBands,showRightBands,showSpeed,showDirection);
  useEffect(()=>{if(!live||!fairy.verified||selected.length){desired.current=[];return;}const level=brightness;desired.current=power?[colorPacket(playing?frame.hex:color,level)]:[];},[live,linkRevision,color,brightness,power,playing,frame.hex,frame.level,selected.length]);
  useEffect(()=>{if(!live)return;const tick=setInterval(async()=>{if(fairy.busy||!fairy.verified||selected.length)return;if(sendPower.current!==power){if(await fairy.send(powerPacket(power)))sendPower.current=power;return;}if(!power)return;const packet=desired.current[0];if(!packet)return;const key=Array.from(packet).join(',');if(sent.current!==key&&await fairy.send(packet))sent.current=key;},playing?260:300);return()=>clearInterval(tick);},[live,power,tab,selected.length,playing]);
  const minutes=(v:number)=>`${Math.floor(v/60)}:${String(Math.floor(v%60)).padStart(2,'0')}`;
- function bulbColor(i:number){if(showPreview)return rooflineColor(showStyle,previewFrame,i,count);if(!power)return '#6b7564';return bulbs[i]||(tab==='Layout'?designColor(i,{...activeDesign,colors:activeColors,groupSize},count,designOffset,designReverse):color);}
+ function bulbColor(i:number){if(showPreview)return rooflineColor(showStyle,previewFrame,i,count,{direction:showDirection,sections:showSections});if(!power)return '#6b7564';return bulbs[i]||(tab==='Layout'?designColor(i,{...activeDesign,colors:activeColors,groupSize},count,designOffset,designReverse):color);}
  function changeCount(n:number){n=100;setCount(n);setStart(s=>Math.min(s,n-1));setCenter(s=>Math.min(s,n-1));setSelected([]);setBulbs(b=>Object.fromEntries(Object.entries(b).filter(([k])=>+k<n)));}
  function mapSvg(){return <svg className="bulb-map" preserveAspectRatio="none" viewBox="0 0 100 75" onPointerMove={e=>{if(drag.current===null)return;const box=e.currentTarget.getBoundingClientRect();const x=Math.max(0,Math.min(100,(e.clientX-box.left)/box.width*100)),y=Math.max(0,Math.min(75,(e.clientY-box.top)/box.height*75));setNodes(v=>v.map((p,i)=>i===drag.current?[x,y]:p));}} onPointerUp={()=>drag.current=null} onPointerCancel={()=>drag.current=null}><polyline points={nodes.map(p=>p.join(',')).join(' ')} fill="none" stroke="#eacc8b" strokeWidth=".24"/>{points.map((p,i)=><circle key={i} cx={p[0]} cy={p[1]} r={selected.includes(i)?.8:.44} fill={bulbColor(i)} opacity={showPreview?(showStyle.motion==='glow'?Math.max(.25,previewFrame.level):1):power?brightness/100:.5} stroke={selected.includes(i)?'white':'none'} strokeWidth=".2" style={{filter:(showPreview||power)&&bulbColor(i)!=='#101916'?'drop-shadow(0 0 .6px #ffbc55)':'none',cursor:'pointer'}} onClick={()=>{if(showPreview)return;setSelected(v=>v.includes(i)?v.filter(n=>n!==i):[...v,i]);setToast(`Bulb ${i+1} ${selected.includes(i)?'deselected':'selected'}`);}}><title>Bulb {i+1}</title></circle>)}{editing&&nodes.map((p,i)=><circle key={i} cx={p[0]} cy={p[1]} r="1.3" fill="#b6372e" stroke="#fff0cb" strokeWidth=".3" onPointerDown={e=>{drag.current=i;e.currentTarget.setPointerCapture(e.pointerId);e.stopPropagation();}}/> )}</svg>}
 
@@ -270,6 +273,15 @@ export default function Studio(){
    </li>;
  })}</ol>}
  <div className="show-style"><div className="design-swatches" aria-label={showStyle.name+' colors'}>{showStyle.colors.map(hex=><i key={hex} style={{background:hex}}/>)}</div><strong>{showStyle.name}</strong><p className="note">{showStyle.description} The connected strand follows the same colors and beat with whole-strand cues.</p></div>
+ <div className="show-tuning">
+  <div className="toolbar"><h3>Performance controls</h3><span>Live preview responds to stereo audio</span></div>
+  <div className="two">
+   <label>Movement speed · {showSpeed.toFixed(1)}×<input type="range" min="0.5" max="2.5" step="0.1" value={showSpeed} onChange={e=>setShowSpeed(+e.target.value)}/></label>
+   <label>Direction<select value={showDirection} onChange={e=>setShowDirection(e.target.value as 'forward'|'reverse')}><option value="forward">Forward</option><option value="reverse">Reverse</option></select></label>
+   <label>Sections · {showSections}<input type="range" min="4" max="16" step="1" value={showSections} onChange={e=>setShowSections(+e.target.value)}/></label>
+  </div>
+  <p className="note">Stereo Split separates left/right channel energy in the preview. Bassline Drive, Stadium Wave and Fireworks Finale add layered movement, section changes and chorus builds. The currently identified BLE commands still send whole-strand color only; these spatial performances will reach individual bulbs once the C9-specific DIY command is implemented and verified.</p>
+ </div>
  </section>}
  {tab==='Layout'&&<section className="controls"><div className="toolbar"><span className="layout-count"><House size={22}/> 100 bulbs</span><button className={editing?'solid':''} onClick={()=>setEditing(!editing)}>{editing?'Finish editing':'Move anchors'}</button></div><div className="two"><label>Strand direction<small>Bulb 1 right · bulb 100 left</small></label>{positionControls}<button onClick={()=>setNodes(initialNodes)}>Reset layout</button></div><section className="design-library"><div className="toolbar"><h2>Design presets</h2><span>100-bulb pattern preview</span></div><p className="note">Choose a sequence, then adjust its colors and bulbs per color.</p><div className="design-grid">{designPresets.map(d=><button key={d.id} className={designId===d.id?'design-selected':''} onClick={()=>{setDesignId(d.id);setGroupSize(d.groupSize);setBulbs({});setSelected([]);}}><span className="design-swatches">{(designPalettes[d.id]??d.colors).map((hex,i)=><i key={i} style={{background:hex}}/>)}</span><strong>{d.name}</strong><small>{d.description}</small></button>)}</div><div className="two" role="group" aria-label="Pattern colors">{activeColors.map((hex,index)=><label key={index}>Color {index+1}<input type="color" value={hex} onChange={event=>updateDesignColor(index,event.target.value)}/></label>)}<button disabled={!designPalettes[activeDesign.id]} onClick={resetDesignColors}>Reset preset colors</button></div><div className="two"><label>Bulbs per color <strong>{groupSize}</strong><input type="range" min="1" max="12" value={groupSize} onChange={e=>setGroupSize(+e.target.value)}/></label><label>Sequence offset <strong>{designOffset}</strong><input type="range" min="0" max="24" value={designOffset} onChange={e=>setDesignOffset(+e.target.value)}/></label></div><div className="actions"><button onClick={()=>setDesignReverse(v=>!v)}>{designReverse?'Normal direction':'Reverse pattern'}</button><button onClick={()=>{setBulbs({});setSelected([]);setToast('Design preview applied to the roofline.');}}>Apply to preview</button><button className="solid" onClick={()=>{if(!fairy.verified){setToast('Connect and identify the strand first.');return;}const solidColor=activeColors[0]??'#ffffff';setSelected([]);setPower(true);setColor(solidColor);setPreset(activeDesign.name);setLive(true);sent.current='';setToast('Set strand to solid '+activeDesign.name+' color.');}}>Set strand to solid color</button></div><p className="note">This sends the first color in the selected design as one steady color across the entire strand. The multi-color bulb arrangement remains a roofline preview; this controller cannot assign separate colors to individual bulbs.</p></section><p className="note">Back corner → bay windows → chimney → front.</p><details><summary>Layout notes</summary><p>Your strand contains 100 bulbs, numbered right to left. Select bulbs to paint them in Lights. The snowy house is illustrated from your corner photo; obscured roof details are approximate. Saved layouts are previews; individual-bulb hardware control is not yet implemented.</p></details></section>}
  {tab==='Remote'&&<RemotePanel isRemote={false} onCommand={handleRemoteCommand} snapshot={{power,color,brightness}}/>}
