@@ -20,6 +20,7 @@ export default function RemotePanel({isRemote,onCommand,snapshot}:Props){
  const [color,setColor]=useState('#c52d35'),[brightness,setBrightness]=useState(72),[power,setPower]=useState(true);
  function close(){channel.current?.close();pc.current?.close();channel.current=null;pc.current=null;setStatus('Not paired');}
  useEffect(()=>()=>{channel.current?.close();pc.current?.close();},[]);
+ useEffect(()=>{if(!isRemote&&snapshot&&channel.current?.readyState==='open')channel.current.send(JSON.stringify(['s',snapshot.power,snapshot.color,snapshot.brightness]));},[isRemote,snapshot?.power,snapshot?.color,snapshot?.brightness]);
  function attach(ch:RTCDataChannel){
   channel.current=ch;
   ch.onopen=()=>{setStatus('Connected on local Wi-Fi');if(!isRemote&&snapshot)ch.send(JSON.stringify(['s',snapshot.power,snapshot.color,snapshot.brightness]));};
