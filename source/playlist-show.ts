@@ -52,13 +52,14 @@ export function playlistCue(style:typeof showStyles[number],beats:Beat[],time:nu
  const pulse=beat?strength*Math.exp(-Math.max(0,elapsed)/.48):0;
  const accent=Math.max(0,1-phase)*strength;
  const travel=time*(pace<.37?1.35:.72)*Math.max(.25,Math.min(3,speed))*(direction==='reverse'?-1:1);
- const level=soft?.30+.24*pulse:lastBars?.48:.32+.28*pulse;
- const hex=style.colors[(step+Math.floor(travel))%style.colors.length];
- return {step,phase,travel,lastBars,flash:false,hex,level:Math.max(.25,Math.min(.78,level)),leftBand:leftBands[index]??bands[index]??1,rightBand:rightBands[index]??bands[index]??1,band:bands[index]??1};
+ const flash=!!beat&&!soft&&beat.strength>=.78&&elapsed<.09;
+ const level=flash?.94:soft?.30+.24*pulse:lastBars?.48:.32+.28*pulse;
+ const hex=flash?style.colors.at(-1)!:style.colors[(step+Math.floor(travel))%style.colors.length];
+ return {step,phase,travel,lastBars,flash,hex,level:Math.max(.25,Math.min(.98,level)),leftBand:leftBands[index]??bands[index]??1,rightBand:rightBands[index]??bands[index]??1,band:bands[index]??1};
 }
 
 export function rooflineColor(style:typeof showStyles[number],cue:ReturnType<typeof playlistCue>,index:number,count:number,options:{direction?:'forward'|'reverse';sections?:number}={}){
- const raw=index/Math.max(1,count-1),x=options.direction==='reverse'?1-raw:raw;
+ const x=index/Math.max(1,count-1);
  const {step,phase,travel,lastBars}=cue;
  const color=(offset:number)=>style.colors[(step+offset)%style.colors.length];
  const dark='#101916';
