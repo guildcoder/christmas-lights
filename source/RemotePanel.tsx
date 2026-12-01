@@ -2,6 +2,11 @@ import React,{useEffect,useRef,useState} from 'react';
 import {Wifi,Copy,Link2,Unplug,Power,Play,Pause,Square,Sun,Palette,Music2} from 'lucide-react';
 import {designPresets} from './designs';
 
+function normalizeSdp(raw:string){
+ const lines=raw.replace(/^\\uFEFF/,'').replace(/\\r\\n?/g,'\\n').split('\\n').map(line=>line.trim()).filter(Boolean);
+ if(lines[0]!=='v=0'||!lines[1]?.startsWith('o='))throw new Error('Invalid WebRTC text. It must begin with v=0 followed by an o= line. Copy the complete offer or answer again.');
+ return lines.join('\\r\\n')+'\\r\\n';
+}
 type Command={type:string;value?:string|number|boolean};
 type Props={isRemote:boolean;onCommand?:(command:Command)=>void;snapshot?:{power:boolean;color:string;brightness:number}};
 export default function RemotePanel({isRemote,onCommand,snapshot}:Props){
@@ -22,8 +27,8 @@ export default function RemotePanel({isRemote,onCommand,snapshot}:Props){
  }
  function waitForIce(p:RTCPeerConnection){return new Promise<void>((resolve,reject)=>{if(p.iceGatheringState==='complete'){resolve();return;}const timer=window.setTimeout(()=>{p.removeEventListener('icegatheringstatechange',check);reject(new Error('Local network discovery timed out.'));},15000);const check=()=>{if(p.iceGatheringState==='complete'){window.clearTimeout(timer);p.removeEventListener('icegatheringstatechange',check);resolve();}};p.addEventListener('icegatheringstatechange',check);});}
  async function createOffer(){try{setError('');setStatus('Preparing local connection…');const p=makePeer(true);await p.setLocalDescription(await p.createOffer());await waitForIce(p);setOffer(p.localDescription?.sdp||'');setStatus('Offer ready · send it to your iPhone');}catch(e){setError(e instanceof Error?e.message:'Could not create pairing offer.');setStatus('Pairing failed');}}
- async function acceptOffer(){try{setError('');if(!incoming.trim())throw new Error('Paste the offer from the iPad first.');setStatus('Connecting…');const p=makePeer(false);await p.setRemoteDescription({type:'offer',sdp:incoming.trim()});await p.setLocalDescription(await p.createAnswer());await waitForIce(p);setOutgoing(p.localDescription?.sdp||'');setStatus('Answer ready · send it back to the iPad');}catch(e){setError(e instanceof Error?e.message:'Could not answer pairing offer.');setStatus('Pairing failed');}}
- async function acceptAnswer(){try{setError('');if(!answer.trim())throw new Error('Paste the answer from the iPhone first.');if(!pc.current)throw new Error('Create a new offer first.');await pc.current.setRemoteDescription({type:'answer',sdp:answer.trim()});setStatus('Finishing connection…');}catch(e){setError(e instanceof Error?e.message:'Could not complete pairing.');}}
+ async function acceptOffer(){try{setError('');if(!incoming.trim())throw new Error('Paste the offer from the iPad first.');setStatus('Connecting…');const p=makePeer(false);await p.setRemoteDescription({type:'offer',sdp:normalizeSdp(incoming)});await p.setLocalDescription(await p.createAnswer());await waitForIce(p);setOutgoing(p.localDescription?.sdp||'');setStatus('Answer ready · send it back to the iPad');}catch(e){setError(e instanceof Error?e.message:'Could not answer pairing offer.');setStatus('Pairing failed');}}
+ async function acceptAnswer(){try{setError('');if(!answer.trim())throw new Error('Paste the answer from the iPhone first.');if(!pc.current)throw new Error('Create a new offer first.');await pc.current.setRemoteDescription({type:'answer',sdp:normalizeSdp(answer)});setStatus('Finishing connection…');}catch(e){setError(e instanceof Error?e.message:'Could not complete pairing.');}}
  function send(command:Command){if(channel.current?.readyState!=='open'){setError('The remote is not connected. Pair the devices first.');return;}channel.current.send(JSON.stringify(command));}
  async function copy(value:string){try{await navigator.clipboard.writeText(value);setError('Copied. Paste this into the other device.');}catch{setError('Copy was blocked. Select and copy the text manually.');}}
  const pairUI=<section className="remote-pair">
