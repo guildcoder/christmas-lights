@@ -67,7 +67,7 @@ export function rooflineColor(style:typeof showStyles[number],cue:ReturnType<typ
    if(style.motion==='comets'&&Math.abs(x-.5)>.32&&!lastBars)return color(index%2);
    return cue.hex;
  }
- const bounce=1-Math.abs(travel%2-1);
+ const cycle=((travel%2)+2)%2,bounce=1-Math.abs(cycle-1);
  const section=Math.floor(x*Math.max(2,Math.min(24,options.sections??8)));
  switch(style.motion){
    case 'sweep':return Math.abs(x-bounce)<.16?color(0):dark;
