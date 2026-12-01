@@ -10,10 +10,10 @@ const points=pointsOnPath([[0,0],[10,0],[10,10]],5);assert.deepEqual(points,[[0,
 for(let k=1800;k<=6500;k+=50)assert.match(warmthRGB(k),/^#[0-9a-f]{6}$/);
 const stereo=showStyles.find(v=>v.id==='stereo');assert.ok(stereo);
 const beats=[{time:0,strength:.9},{time:.5,strength:.8}];
-const forward=playlistCue(stereo,beats,.2,120,[1,1],[0,2],[0,1],1,'forward');
-const reversed=playlistCue(stereo,beats,.2,120,[1,1],[0,2],[0,1],1,'reverse');
-const faster=playlistCue(stereo,beats,.2,120,[1,1],[0,2],[0,1],2,'forward');
+const forward=playlistCue(stereo,beats,.2,120,[1,1],1,[0,2],[0,1],1,'forward');
+const reversed=playlistCue(stereo,beats,.2,120,[1,1],1,[0,2],[0,1],1,'reverse');
+const faster=playlistCue(stereo,beats,.2,120,[1,1],1,[0,2],[0,1],2,'forward');
 assert.ok(forward.travel>0&&reversed.travel<0&&faster.travel>forward.travel);
 assert.notEqual(rooflineColor(stereo,forward,10,100),rooflineColor(stereo,forward,90,100));
-for(const id of ['bassline','stadium','fireworks']){const style=showStyles.find(v=>v.id===id);assert.ok(style);for(let i=0;i<100;i++)assert.match(rooflineColor(style,playlistCue(style,beats,.4,120,[0,1],[1,2],[2,0],1,'forward'),i,100,{sections:12}),/^#[0-9a-f]{6}$/i);}
+for(const id of ['bassline','stadium','fireworks']){const style=showStyles.find(v=>v.id===id);assert.ok(style);for(let i=0;i<100;i++)assert.match(rooflineColor(style,playlistCue(style,beats,.4,120,[0,1],1,[1,2],[2,0],1,'forward'),i,100,{sections:12}),/^#[0-9a-f]{6}$/i);}
 console.log('PASS: silence, 120 BPM onset detection, reverse/start mapping, path spacing, warmth range, stereo separation, speed and direction controls, expanded show frames');
