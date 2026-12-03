@@ -35,7 +35,7 @@ export class FairyConnection{
   if(!packets.length)return 0;
   this.busy=true;
   try{
-   for(const packet of packets)await this.writeBytes(packet,true);
+   for(let i=0;i<packets.length;i++){await this.writeBytes(packets[i],true);if(fresh&&i<packets.length-1)await new Promise(resolve=>setTimeout(resolve,25));}
    this.liveDiyColors=colors.map(color=>color.toLowerCase());this.liveDiySlot=slot;
    return packets.length;
   }catch(error){
