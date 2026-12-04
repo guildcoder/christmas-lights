@@ -116,7 +116,7 @@ export default function Studio(){
    startPending.current=true;setStarting(true);setToast('');
    try{
      await player.play();
-     retryTrack.current='';fairy.resetDiy1LiveState();setShowFrames(0);setShowPackets(0);if(fairy.supportsDiy1){setDevicePatternActive(true);setLive(false);setShowLink('starting');}else{setDevicePatternActive(false);if(fairy.verified)setLive(true);setShowLink(fairy.verified?'fallback':'idle');}setPlaying(true);
+     retryTrack.current='';fairy.resetDiy1LiveState();setShowFrames(0);setShowPackets(0);if(fairy.verified&&fairy.deviceModel.toUpperCase().includes('BMSL20')&&fairy.bulbCount===50){setDevicePatternActive(true);setLive(false);setShowLink('starting');}else{setDevicePatternActive(false);if(fairy.verified)setLive(true);setShowLink(fairy.verified?'fallback':'idle');}setPlaying(true);
    }catch(error){
      retryTrack.current=track.id;setPlaying(false);
      const reason=error instanceof Error?error.name:'';
@@ -215,7 +215,7 @@ export default function Studio(){
  const points=pointsOnPath(nodes,count);
  const showStyle=getShowStyle(effect);
  const frame=playlistCue(showStyle,beats,time,bpm,showBands,duration,showLeftBands,showRightBands,showSpeed,showDirection);
- const canStreamDiyShow=fairy.supportsDiy1&&count===50;
+ const canStreamDiyShow=fairy.verified&&fairy.deviceModel.toUpperCase().includes('BMSL20')&&fairy.bulbCount===50&&count===50;
  const showPreview=playing||tab==='Music';
  const previewFrame=previewTime===null?frame:playlistCue(showStyle,beats,previewTime,bpm,showBands,duration,showLeftBands,showRightBands,showSpeed,showDirection);
  useEffect(()=>{
@@ -259,7 +259,7 @@ export default function Studio(){
  async function uploadDesign(){
   if(uploading||uploadLock.current)return;
   if(!fairy.verified||!fairy.bulbCount){setToast('Identify the controller first so Cross Lights can confirm the bulb count.');return;}
-  if(!fairy.supportsDiy1){setToast('DIY1 transfer is enabled only for the identified 50-bulb Hello Fairy controller.');return;}
+  if(!fairy.deviceModel.toUpperCase().includes('BMSL20')||fairy.bulbCount!==50){setToast('DIY1 transfer is enabled only for the identified 50-bulb BMSL20.');return;}
   if(fairy.bulbCount!==count){setToast(`Controller reports ${fairy.bulbCount} bulbs. Reconnect or update the preview count before uploading.`);return;}
   if(playing){setToast('Pause the light show before writing a saved design.');return;}
   const colors=Array.from({length:50},(_,i)=>bulbs[i]??designColor(i,{...activeDesign,colors:activeColors,groupSize},50,designOffset,designReverse));
@@ -296,7 +296,7 @@ export default function Studio(){
    {playing?<Pause size={25}/>:<Play size={25}/>} {starting?'Starting music & strand show…':playing?(canStreamDiyShow?'Pause music & strand show':'Pause music'):finished?(canStreamDiyShow?'Play music on device & send show again':'Play music again'):time>0?(canStreamDiyShow?'Resume music & strand show':'Resume music'):(canStreamDiyShow?'Play music on device & send show to strand':'Play music on this device')}
  </button>
  {song&&<div className="show-progress"><progress aria-label="Current song progress" max={duration||1} value={Math.min(time,duration)}/><span>{minutes(time)} / {minutes(duration)}</span></div>}
- <p className="note" role="status">{showLink==='live'?`Music is playing on this device · per-bulb show live on the strand · ${showFrames} frames / ${showPackets} packets`:showLink==='starting'?'Music is playing · preparing the per-bulb strand show…':showLink==='paused'?'Music and strand movement paused. Resume to continue together.':showLink==='error'?'The music can continue, but the live strand transfer stopped. Reconnect before retrying.':showLink==='fallback'?'Music is playing with whole-strand color cues. Identify the 50-bulb Hello Fairy controller for moving per-bulb output.':'Connect and identify the strand in Bluefy, then Play will run music here and send the moving show to the lights.'}</p><p className="note">Plug this device into your FM transmitter and keep Cross Lights open while the playlist runs. Live motion uses reserved DIY1 slot 6; your saved Light Design remains in slot 1.</p>
+ <p className="note" role="status">{showLink==='live'?`Music is playing on this device · per-bulb show live on the strand · ${showFrames} frames / ${showPackets} packets`:showLink==='starting'?'Music is playing · preparing the per-bulb strand show…':showLink==='paused'?'Music and strand movement paused. Resume to continue together.':showLink==='error'?'The music can continue, but the live strand transfer stopped. Reconnect before retrying.':showLink==='fallback'?'Music is playing with whole-strand color cues. Identify the 50-bulb BMSL20 for moving per-bulb output.':'Connect and identify the strand in Bluefy, then Play will run music here and send the moving show to the lights.'}</p><p className="note">Plug this device into your FM transmitter and keep Cross Lights open while the playlist runs. Live motion uses reserved DIY1 slot 6; your saved Light Design remains in slot 1.</p>
  <div className="toolbar"><h3>Playlist</h3><label className="file-button">{busy?'Reading songs…':'Add MP3 files'}<input type="file" accept=".mp3,audio/mpeg" multiple disabled={busy||starting||playing||!playlistReady} onChange={e=>{void importAudio(Array.from(e.target.files??[]));e.target.value='';}}/></label></div>
  {tracks.length===0&&<p className="note">Add your MP3s, choose a lighting style for each song, then press Play playlist.</p>}
  {tracks.length>0&&<ol className="show-queue" aria-label="Show playlist">{tracks.map((track,index)=>{
@@ -324,7 +324,7 @@ export default function Studio(){
      </div>
    </li>;
  })}</ol>}
- <div className="show-style"><div className="design-swatches" aria-label={showStyle.name+' colors'}>{showStyle.colors.map(hex=><i key={hex} style={{background:hex}}/>)}</div><strong>{showStyle.name}</strong><p className="note">{showStyle.description} The preview uses beat timing and left/right audio analysis. On the identified 50-bulb Hello Fairy controller, Play streams the moving per-bulb preview to DIY1 slot 6 while the music plays on this device.</p></div>
+ <div className="show-style"><div className="design-swatches" aria-label={showStyle.name+' colors'}>{showStyle.colors.map(hex=><i key={hex} style={{background:hex}}/>)}</div><strong>{showStyle.name}</strong><p className="note">{showStyle.description} The preview uses beat timing and left/right audio analysis. On the identified BMSL20, Play streams the moving per-bulb preview to DIY1 slot 6 while the music plays on this device.</p></div>
  <div className="show-tuning">
   <div className="toolbar"><h3>Performance controls</h3><span>Live preview responds to stereo audio</span></div>
   <div className="two">
